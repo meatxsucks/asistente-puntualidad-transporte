@@ -9,6 +9,7 @@ Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus c
   2. Descartar las lecturas con `fecha_gps` más de N minutos anterior a `fecha_consulta`.
   3. Usar solo la lectura más reciente de cada bus.
 - **Decisión:** la alternativa 2, con N = 5 min por omisión, configurable. Las 4 lecturas se conservan, porque dan más resolución para detectar el paso por el punto de control (D-03).
+  - En los conteos se separan las lecturas de más de 7 días (`obsoletas`: GPS que no transmite) de las de más de N min (`atrasadas`). Las dos se descartan, pero así se distingue un GPS muerto de un retraso de transmisión.
 - **Consecuencias y costo:**
   - El colector cuenta las lecturas obsoletas por foto, así que la pérdida se ve.
   - ❓ N se ajusta con los conteos de la corrida de 60 min (Fase 2): si descarta demasiado, se sube.
