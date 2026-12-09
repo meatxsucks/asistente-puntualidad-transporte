@@ -64,6 +64,8 @@ Diagrama: docs/diagrama_arquitectura.png (componentes). Los seis diagramas está
 - CA-14 (RNF-06): En 10 fotos simuladas, el cliente HTTP falso registra al menos 60 s entre dos consultas al mismo endpoint. Un 401 no se reintenta y un 429 sí.
 
 ## 5. Plan de construcción por hitos
+Período: del miércoles 2 al viernes 18 de diciembre de 2026. Son 13 días hábiles a 3 h por día (13 × 3 = 39 h).
+
 Horas disponibles: 39 h
 Margen de imprevistos: 5 h
 - H1 (4 h): Parsers de los 4 formatos, normalización de códigos, carga a SQLite y reconstrucción idempotente, y funciona. Cubre: RF-05. Se comprueba con: CA-08.
