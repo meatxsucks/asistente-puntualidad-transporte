@@ -26,3 +26,4 @@ def test_solo_entran_lecturas_vigentes_de_servicios_del_catalogo(tmp_path):
     assert con.execute("SELECT COUNT(*) FROM lecturas WHERE fecha_gps < '2026-01-01'").fetchone()[0] == 0
     assert con.execute("SELECT COUNT(*) FROM lecturas WHERE servicio = 'TS01'").fetchone()[0] == 0
     assert con.execute("SELECT COUNT(*) FROM lecturas WHERE codigo_ts IS NULL").fetchone()[0] == 0
+    assert con.execute("SELECT COUNT(*) FROM alertas").fetchone()[0] == 2  # PST y MTT con el mismo id

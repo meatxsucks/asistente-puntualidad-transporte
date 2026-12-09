@@ -3,7 +3,7 @@
 Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus consecuencias y costo, y el diagrama donde se ve. Estado: propuestas en la Fase 0 (2026-12-09). Los valores marcados con ❓ se confirman con los datos reales.
 
 ## D-01 Vigencia de las posiciones
-- **Contexto:** la API de posiciones mezcla lecturas recientes con otras de hace años (buses sin transmitir), y cada bus trae sus últimas 4 lecturas.
+- **Contexto:** la API de posiciones mezcla lecturas recientes con otras de hace años (buses sin transmitir), y cada bus trae entre 1 y 4 lecturas. La hora del GPS viene en UTC y `fecha_consulta`, en hora de Santiago (documentación DyS del web service).
 - **Alternativas:**
   1. Usar todas las lecturas.
   2. Descartar las lecturas con `fecha_gps` más de N minutos anterior a `fecha_consulta`.
@@ -12,6 +12,8 @@ Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus c
   - En los conteos se separan las lecturas de más de 7 días (`obsoletas`: GPS que no transmite) de las de más de N min (`atrasadas`). Las dos se descartan, pero así se distingue un GPS muerto de un retraso de transmisión.
 - **Consecuencias y costo:**
   - El colector cuenta las lecturas obsoletas por foto, así que la pérdida se ve.
+  - Antes de comparar, la hora del GPS se pasa de UTC a hora de Santiago con `zoneinfo`. Sin esa conversión, todas las lecturas quedan 3 h "atrasadas". Así se detectó en la primera foto real.
+  - Primera foto real (2026-12-09 15:13): 55.816 lecturas. Quedan 16.022 vigentes de servicios del catálogo (4.291 buses, 306 servicios). Se descartan 28.291 obsoletas, 7.255 atrasadas, 4.248 fuera de catálogo y 152 sin fecha.
   - ❓ N se ajusta con los conteos de la corrida de 60 min (Fase 2): si descarta demasiado, se sube.
   - La velocidad 0 no se descarta, porque un bus detenido en el paradero es válido.
 - **Diagrama:** 05 Flujo de datos.
@@ -37,11 +39,11 @@ Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus c
   3. Proyectar cada lectura sobre el trazado y comparar distancias recorridas.
 - **Decisión:** la alternativa 2.
   - El punto de control es la parada de `Orden Circ.` central de la variante base (lejos de los terminales, donde los buses esperan).
-  - Su coordenada sale de `x` e `y` (UTM) y se pasa a lat/lon con una fórmula, sin dependencias.
+  - Su coordenada sale de `x` e `y` (UTM 19S). Las lecturas GPS se pasan de lat/lon a UTM (`ingesta/geo.py`, sin dependencias), así las distancias quedan en metros.
   - Un bus pasa cuando alguna de sus lecturas vigentes cae dentro del radio (150 m por omisión). El instante de paso es la lectura más cercana a la parada.
   - El intervalo es la diferencia entre pasos consecutivos de distintos buses.
 - **Consecuencias y costo:**
-  - El instante tiene un error del orden del espaciado entre lecturas. ❓ Ese espaciado se confirma con el extracto real de la Fase 2.
+  - El instante tiene un error del orden del espaciado entre lecturas. En la foto real, ese espaciado es de 30 s o de 300 s según el bus.
   - Si un bus no transmite cerca de la parada, se pierde su paso (LIM: huecos del GPS).
   - La alternativa 3 sería más precisa, pero exige procesar el trazado del Anexo 2, que no trae coordenadas.
 - **Diagrama:** 05 Flujo de datos.

@@ -7,20 +7,23 @@ Escenario: jueves 3 de diciembre de 2026 (laboral), de 07:00 a 07:59, una foto p
 - 506 Ret: solo 2 buses (caso "datos insuficientes").
 - B99 Ida: 4 buses.
 Casos sucios: lecturas de 2019 (obsoletas), velocidad 0, codigos en minuscula y con espacios,
-un servicio TS fuera de catalogo, un bus mal formado, 2 filas sucias en el catalogo,
+un servicio TS fuera de catalogo, un bus mal formado, un bus con 1 lectura y sentido vacio,
+una lectura con fecha vacia, 2 filas sucias en el catalogo,
 una celda con hora en vez de frecuencia, paradas sin coordenadas o con #REF!.
-Las patentes son ficticias (TEST01, TEST02...).
+Las patentes son ficticias (TEST01, TEST02...). El GPS y las alertas van en UTC, como la fuente;
+fecha_consulta va en hora de Santiago.
 """
 import json
 import random
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import openpyxl
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ingesta.geo import latlon_a_utm  # noqa: E402
+from ingesta.parsers import SANTIAGO  # noqa: E402
 
 SEMILLA = 20261203
 DESTINO = Path("tests/fixtures")
@@ -32,7 +35,7 @@ OPERADOR = "U9 - Operador Sintetico"
 FRANJAS = ["PRENOC1", "NOC", "TNOC", "PMA", "TPMA", "FPMA", "PMD", "FPTA", "PTA1", "PTA2", "FPNOC", "PRENOC2",
            "PRENOC SAB1", "NOC SAB", "TSAB MAÑ", "PMA SAB", "MAÑ SAB", "PMD SAB", "TARDE SAB", "TSAB NOC", "PRENOC SAB2",
            "PRENOC DOM1", "NOC DOM", "TDOM MAÑ", "MAÑ DOM", "MED DOM", "TAR DOM", "TDOM NOC", "PRENOC DOM2"]
-ENCABEZADO_PARADAS = ["Orden Circ.", "Código TS", "Código Usuario", "Sentido Servicio", "Varian-te", "UN",
+ENCABEZADO_PARADAS = ["Orden\nCirc.", "Código TS", "Código Usuario", "Sentido Servicio", "Varian-te", "UN",
                       "Código paradero TS", "Código  paradero Usuario", "Comuna", "Eje", "Desde ( Cruce 1)",
                       "Hacia ( Cruce 2)", "x", "y", "Nombre Paradero", "Operación con Zona Paga", "Paradas con Excepciones"]
 
@@ -60,9 +63,16 @@ def punto(recorrido, d_m):
     return la1 + (la2 - la1) * f, lo1 + (lo2 - lo1) * f, largo
 
 
+def utc(fecha):
+    return fecha.replace(tzinfo=SANTIAGO).astimezone(timezone.utc)
+
+
 def lectura(fecha, patente, lat, lon, vel, servicio, sentido, ruta):
-    return ";".join([fecha.strftime("%d-%m-%Y %H:%M:%S"), patente, f"{lat:.6f}", f"{lon:.6f}", str(vel),
-                     "0", "0", servicio, sentido, "0", ruta, fecha.strftime("%d-%m-%Y %H:%M:%S")])
+    """12 campos: fecha GPS (UTC), patente, lat, lon, velocidad, direccion, operador, servicio, sentido,
+    ruta de consola, ruta en sinoptico, fecha de insercion (UTC)."""
+    f = utc(fecha).strftime("%d-%m-%Y %H:%M:%S")
+    return ";".join([f, patente, f"{lat:.6f}", f"{lon:.6f}", f"{vel:.1f}", "2.0", "9.0", servicio, sentido,
+                     ruta, ruta, f])
 
 
 def posiciones(rnd):
@@ -94,6 +104,9 @@ def posiciones(rnd):
         viejo = datetime(2019, 5, 1, 10, 0, 0)
         textos.append(";".join(lectura(viejo, "TEST90", -33.44, -70.65, 0, "T506", "I", "T506 00I") for _ in range(4)))
         textos.append(";".join(lectura(t, "TEST91", -33.45, -70.66, 18, "TS01", "I", "TS01 00I") for _ in range(4)))
+        textos.append(lectura(t, "TEST93", -33.45, -70.66, 0, "T506", "", ""))  # 1 lectura, sentido vacio
+        textos.append(lectura(t, "TEST94", -33.45, -70.66, 9, "T506", "I", "T506 00I")
+                      + "; ;TEST94;-33.45;-70.66;0.0;2.0;9.0;T506;I;T506 00I;T506 00I; ")  # 2a lectura sin fecha
         if k == 0:
             textos.append("03-12-2026 07:00:00;TEST92;-33.45;-70.66;10;0;0;T506;I;0;T506 00I")  # 11 campos
         fotos.append({"fecha_consulta": t.strftime("%Y%m%d%H%M%S"), "posiciones": textos})
@@ -101,18 +114,19 @@ def posiciones(rnd):
 
 
 def alertas():
-    base = {"datoalerta": "", "latitud": "-33.4400", "longitud": "-70.6500", "objeto": "BUS", "origen": "GPS"}
+    """Como la fuente: fechas ISO en UTC, clave origen + id, campos nulos ausentes."""
     registros = [
-        {**base, "id": 1001, "tipo": "Alerta-09", "desccorta": "Sin transmision", "vallimite": "180",
-         "textoalerta": "Bus sin transmision de datos GPS por mas de 180 segun",  # truncado, como en la fuente
-         "fechageneracion": "03-12-2026 07:10:00", "fecharegalerta": "03-12-2026 07:10:05",
-         "operador": OPERADOR, "patente": "TEST04", "sentido": "I", "servicio": "T506"},
-        {**base, "id": 1002, "tipo": "Alerta-03", "desccorta": "Exceso de velocidad", "vallimite": "60",
-         "textoalerta": "Velocidad sobre el limite", "fechageneracion": "03-12-2026 07:12:00",
-         "fecharegalerta": "03-12-2026 07:12:02", "operador": OPERADOR, "patente": "TEST13",
-         "sentido": "I", "servicio": "T899"},
+        {"origen": "PST", "id": 1001, "tipo": "Alerta-09", "desccorta": "Sin Transmisión",
+         "descripcion": "Tiempo sin transmisión mayor que umbral (sin transmisión)",
+         "textoalerta": "> A TIEMPO SIN TRANSMISION 180 ( 61",  # truncado, como en la fuente
+         "datoalerta": 610, "vallimite": 180, "fechageneracion": "2026-12-03T10:10:00.000Z",
+         "fecharegalerta": "2026-12-03T10:10:05.120Z", "latitud": -33.44, "longitud": -70.65, "objeto": "BUS",
+         "operador": "U9", "patente": "TEST04", "sentido": "I", "servicio": "T506"},
+        {"origen": "MTT", "id": 1001, "tipo": "ALEBUSFUERUTA", "descripcion": "Alerta de Bus Fuera de Ruta",
+         "fechageneracion": "2026-12-03T10:12:00.000Z", "fecharegalerta": "2026-12-03T10:12:02.000Z",
+         "objeto": "BUS", "operador": "U9", "patente": "TEST13", "sentido": "I", "servicio": "T899"},
     ]
-    return {"cantidadRegistros": len(registros), "estado": 1, "mensaje": " ", "registros": registros}
+    return {"cantidadRegistros": len(registros), "estado": 1, "mensaje": "", "registros": registros}
 
 
 def catalogo():

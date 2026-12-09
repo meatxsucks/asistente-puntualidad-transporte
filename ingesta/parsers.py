@@ -8,7 +8,8 @@ import hashlib
 import io
 import re
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 import openpyxl
 
@@ -20,6 +21,7 @@ FORMATO_GPS = "%d-%m-%Y %H:%M:%S"
 FORMATO_CONSULTA = "%Y%m%d%H%M%S"
 CATALOGO = ["CODIGO_USUARIO", "CODIGO_MTT", "CODIGO_RUTA", "SERVICIO_DECO", "TIPO_SERVICIO", "CLI_DSC"]
 HASH = re.compile(r"^[0-9a-f]{10}$")
+SANTIAGO = ZoneInfo("America/Santiago")
 
 
 def hash_patente(patente):
@@ -28,6 +30,11 @@ def hash_patente(patente):
     if HASH.match(p):
         return p
     return hashlib.sha256(p.upper().encode()).hexdigest()[:10]
+
+
+def utc_a_local(fecha):
+    """El GPS y las alertas vienen en UTC; fecha_consulta y el programa de operacion, en hora de Santiago."""
+    return fecha.replace(tzinfo=timezone.utc).astimezone(SANTIAGO).replace(tzinfo=None)
 
 
 def _fecha(texto, formato):
@@ -41,7 +48,8 @@ def _fecha(texto, formato):
 def parse_posiciones(datos):
     """{"fecha_consulta": "aaaammddHHMMSS", "posiciones": ["12 campos;12 campos;..."]}.
 
-    Cada string es un bus con sus ultimas 4 lecturas pegadas con ";". Devuelve una fila por lectura.
+    Cada string es un bus con entre 1 y 4 lecturas pegadas con ";". Devuelve una fila por lectura.
+    fecha_consulta viene en hora local y fecha_gps en UTC: se pasa a hora local.
     Aqui no se filtra vigencia ni catalogo: eso es de filtros.py, con el catalogo cargado.
     """
     conteos = Counter()
@@ -51,8 +59,10 @@ def parse_posiciones(datos):
         return [], conteos
     filas = []
     for bus in datos.get("posiciones", []):
-        campos = bus.strip().rstrip(";").split(";")
-        if not campos or len(campos) % CAMPOS_LECTURA:
+        campos = bus.split(";")
+        if len(campos) % CAMPOS_LECTURA == 1 and not campos[-1].strip():
+            campos.pop()  # ';' final que pone la fuente; un ultimo campo vacio si se conserva
+        if len(campos) % CAMPOS_LECTURA:
             conteos["buses_mal_formados"] += 1
             continue
         conteos["buses"] += 1
@@ -70,7 +80,7 @@ def parse_posiciones(datos):
             x, y = latlon_a_utm(lat, lon)
             filas.append({
                 "fecha_consulta": consulta.isoformat(),
-                "fecha_gps": fecha_gps.isoformat(),
+                "fecha_gps": utc_a_local(fecha_gps).isoformat(),
                 "bus": hash_patente(c[1]),
                 "x": round(x, 1),
                 "y": round(y, 1),
@@ -88,6 +98,8 @@ def parse_alertas(datos, fecha_foto=None):
     """{"cantidadRegistros", "estado", "mensaje", "registros": [{datoalerta, ..., vallimite}]}.
 
     textoalerta puede venir truncado: se guarda tal cual. Alerta-09 = sin transmision.
+    Clave unica: origen + id. Las fechas vienen en ISO UTC ("2026-02-16T14:58:13.000Z").
+    Los campos nulos no vienen en la respuesta.
     """
     conteos = Counter()
     if datos.get("estado") != 1:
@@ -101,10 +113,15 @@ def parse_alertas(datos, fecha_foto=None):
             limite = None
         tipo = " ".join(str(r.get(k) or "") for k in ("tipo", "desccorta", "datoalerta"))
         ruta = separar_ruta(r.get("servicio"))
+        try:
+            generacion = utc_a_local(datetime.fromisoformat(str(r.get("fechageneracion"))).replace(tzinfo=None)).isoformat()
+        except ValueError:
+            generacion = None
         filas.append({
+            "origen": str(r.get("origen") or ""),
             "id": str(r.get("id")),
             "fecha_foto": fecha_foto,
-            "fecha_generacion": str(r.get("fechageneracion") or ""),
+            "fecha_generacion": generacion,
             "servicio": ruta[0] if ruta else normalizar(r.get("servicio")),
             "sentido": sentido(r.get("sentido")) or (ruta[2] if ruta else None),
             "tipo": normalizar(r.get("tipo")),
@@ -113,7 +130,7 @@ def parse_alertas(datos, fecha_foto=None):
             "limite": limite,
             "sin_transmision": int("ALERTA-09" in (normalizar(tipo) or "")),
             "bus": hash_patente(r.get("patente")) if r.get("patente") else None,
-            "operador": (r.get("operador") or "").strip(),
+            "operador": str(r.get("operador") or "").strip(),
         })
         conteos["alertas"] += 1
     return filas, conteos
@@ -212,7 +229,7 @@ def parse_paradas(ruta_xlsx):
     wb = openpyxl.load_workbook(ruta_xlsx, read_only=True, data_only=True)
     filas_xlsx = list(wb.worksheets[0].iter_rows(values_only=True))
     wb.close()
-    col = {str(n).strip(): i for i, n in enumerate(filas_xlsx[0]) if n}
+    col = {" ".join(str(n).split()): i for i, n in enumerate(filas_xlsx[0]) if n}  # 'Orden\nCirc.', dobles espacios
     filas = []
     for r in filas_xlsx[1:]:
         codigo_ts = normalizar(r[col["Código TS"]])
@@ -231,7 +248,7 @@ def parse_paradas(ruta_xlsx):
             "codigo_usuario": normalizar(r[col["Código Usuario"]]),
             "sentido": sentido(r[col["Sentido Servicio"]]),
             "orden": int(r[col["Orden Circ."]]),
-            "paradero": normalizar(r[col["Código  paradero Usuario"]]),
+            "paradero": normalizar(r[col["Código paradero Usuario"]]),
             "x": float(x),
             "y": float(y),
         })

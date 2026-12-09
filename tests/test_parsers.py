@@ -7,10 +7,28 @@ FIX = Path("tests/fixtures")
 FOTO = json.loads(sorted((FIX / "raw").glob("posiciones_*.json"))[0].read_text())
 
 
-def test_posiciones_separa_4_lecturas_por_bus_y_cuenta_el_bus_mal_formado():
+def test_posiciones_acepta_1_a_4_lecturas_y_cuenta_lo_descartado():
     filas, conteos = parsers.parse_posiciones(FOTO)
-    assert conteos["lecturas"] == 4 * conteos["buses"] == len(filas)
+    assert conteos["lecturas"] == len(filas)
     assert conteos["buses_mal_formados"] == 1  # el de 11 campos
+    assert conteos["lecturas_invalidas"] == 1  # TEST94: segunda lectura sin fecha
+    assert sum(f["bus"] == parsers.hash_patente("TEST93") for f in filas) == 1  # bus con 1 sola lectura
+
+
+def test_gps_en_utc_se_pasa_a_hora_de_santiago():
+    def foto(gps):
+        return {"fecha_consulta": "20261203070030",
+                "posiciones": [f"{gps};TEST01;-33.44;-70.65;0.0;2.0;9.0;T506;I;T506 00I;T506 00I;{gps}"]}
+    verano = parsers.parse_posiciones(foto("03-12-2026 10:00:00"))[0][0]
+    invierno = parsers.parse_posiciones(foto("15-06-2026 11:00:00"))[0][0]
+    assert verano["fecha_gps"] == "2026-12-03T07:00:00"  # UTC-3
+    assert invierno["fecha_gps"] == "2026-06-15T07:00:00"  # UTC-4
+
+
+def test_sentido_vacio_queda_sin_sentido():
+    filas, _ = parsers.parse_posiciones(FOTO)
+    sin_sentido = [f for f in filas if f["bus"] == parsers.hash_patente("TEST93")]
+    assert sin_sentido[0]["sentido"] is None and sin_sentido[0]["servicio"] == "T506"
 
 
 def test_posiciones_nunca_guarda_la_patente_en_claro():
@@ -44,7 +62,10 @@ def test_alertas_marca_alerta_09_y_conserva_texto_truncado():
     datos = json.loads((FIX / "raw" / "alertas_20261203071000.json").read_text())
     filas, conteos = parsers.parse_alertas(datos, "20261203071000")
     a09 = next(f for f in filas if f["sin_transmision"])
-    assert conteos["alertas"] == 2 and a09["limite"] == 180 and a09["texto"].endswith("segun")
+    assert conteos["alertas"] == 2 and a09["limite"] == 180 and a09["texto"].endswith("( 61")
+    assert a09["fecha_generacion"] == "2026-12-03T07:10:00"  # ISO UTC -> hora de Santiago
+    mtt = next(f for f in filas if f["origen"] == "MTT")  # mismo id que la PST: la clave es origen + id
+    assert mtt["id"] == a09["id"] and mtt["limite"] is None and mtt["texto"] == ""
     assert all("TEST" not in (f["bus"] or "") for f in filas)
     assert parsers.parse_alertas({"estado": 0})[1]["respuestas_con_error"] == 1
 

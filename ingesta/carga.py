@@ -19,9 +19,9 @@ CREATE TABLE lecturas (
     servicio TEXT, variante TEXT, sentido TEXT, codigo_ts TEXT,
     PRIMARY KEY (bus, fecha_gps));
 CREATE TABLE alertas (
-    id TEXT, fecha_foto TEXT, fecha_generacion TEXT, servicio TEXT, codigo_ts TEXT,
+    origen TEXT, id TEXT, fecha_foto TEXT, fecha_generacion TEXT, servicio TEXT, codigo_ts TEXT,
     sentido TEXT, tipo TEXT, descripcion TEXT, texto TEXT, limite INTEGER,
-    sin_transmision INTEGER, bus TEXT, operador TEXT, PRIMARY KEY (id, fecha_foto));
+    sin_transmision INTEGER, bus TEXT, operador TEXT, PRIMARY KEY (origen, id, fecha_foto));
 CREATE TABLE conteos_foto (
     fecha_consulta TEXT PRIMARY KEY, buses INTEGER, validas INTEGER,
     obsoletas INTEGER, atrasadas INTEGER, fuera_catalogo INTEGER, invalidas INTEGER);
