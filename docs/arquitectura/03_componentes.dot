@@ -1,0 +1,47 @@
+// Componentes de la api: las 5 capas de una consulta, herramientas, datos y logs.
+digraph componentes {
+  rankdir=LR; label=<<b>03 Componentes (las 5 capas de una consulta)</b>>; fontsize=18;
+  fontname="Helvetica"; fontsize=12; labelloc=t; newrank=true;
+  node [fontname="Helvetica", fontsize=9, shape=box, style="filled", penwidth=1.8, margin="0.3,0.15"];
+  splines=ortho; nodesep=0.5; ranksep=0.8; pad=0.3; bgcolor=white;
+  edge [fontname="Helvetica", fontsize=9, color="#424242", fontcolor="#424242", penwidth=1.3];
+  subgraph cluster_externo {
+    label="Externo"; style="dashed"; color="#CFD8DC"; fontcolor="#78909C";
+    cliente [label=<<b><font point-size="11">Cliente</font></b>>, fillcolor="#ECEFF1", color="#546E7A"];
+    openrouter [label=<<b><font point-size="11">OpenRouter</font></b><br/>(RealModelo)>, fillcolor="#ECEFF1", color="#546E7A"];
+  }
+  subgraph cluster_contenedor {
+    label=<<b>servicio/ (contenedor api)</b>>; labeljust=l; fontcolor="#1565C0"; style="dashed"; penwidth=1.8; color="#1565C0";
+    main [label=<<b><font point-size="11">main.py + middleware</font></b><br/>trace_id (contextvar)<br/>X-Trace-Id>, fillcolor="#E3F2FD", color="#1565C0"];
+    errores [label=<<b><font point-size="11">errores.py</font></b><br/>{codigo, mensaje}>, fillcolor="#E3F2FD", color="#1565C0"];
+    filtro [label=<<b><font point-size="11">1. Filtro de entrada</font></b><br/>(anti-inyeccion)>, shape=box, fillcolor="#FFEBEE", color="#C62828"];
+    interp [label=<<b><font point-size="11">2. Interpretador</font></b><br/>{servicio, sentido, franja, metrica}<br/>SimuladoModelo | RealModelo>, fillcolor="#E3F2FD", color="#1565C0"];
+    recup [label=<<b><font point-size="11">3. Recuperacion</font></b><br/>palabras clave -&gt; archivo#seccion>, fillcolor="#E3F2FD", color="#1565C0"];
+    agente [label=<<b><font point-size="11">4. Agente con herramientas</font></b><br/>consultar_cumplimiento<br/>listar_alertas<br/>comparar_servicios>, fillcolor="#E3F2FD", color="#1565C0"];
+    salida [label=<<b><font point-size="11">5. Comprobacion de salida</font></b><br/>(toda cifra existe en las herramientas)>, shape=box, fillcolor="#FFEBEE", color="#C62828"];
+  }
+  subgraph cluster_datos {
+    label="Datos"; style="dashed"; color="#CFD8DC"; fontcolor="#78909C";
+    indice [label=<<b><font point-size="11">indice invertido</font></b><br/>(desde corpus/)>, shape=box, fillcolor="#FFF8E1", color="#EF6C00"];
+    db [label=<<b><font point-size="11">data/puntualidad.db</font></b><br/>(SQLite)>, shape=box, fillcolor="#FFF8E1", color="#EF6C00"];
+    prompt [label=<<b><font point-size="11">prompt versionado</font></b><br/>huella sha256[:12]>, shape=note, fillcolor="#FFF8E1", color="#EF6C00"];
+    logs [label=<<b><font point-size="11">logs JSON por etapa</font></b><br/>(largos, conteos, tokens,<br/>costo_usd, latencia_ms)>, shape=note, fillcolor="#FFF8E1", color="#EF6C00"];
+  }
+  cliente -> main [xlabel="POST /consultas"];
+  main -> filtro -> interp -> recup -> agente -> salida;
+  salida -> main [xlabel="respuesta + fuentes", style=dashed];
+  interp -> openrouter [style=dashed, xlabel="MODELO=real"];
+  interp -> prompt [dir=none, style=dotted];
+  recup -> indice;
+  agente -> db;
+  main -> errores [style=dotted];
+  main -> logs [style=dotted];
+  subgraph cluster_leyenda {
+    label="Leyenda"; style="dashed"; color="#7F8C8D"; fontsize=10;
+    l_ext [label="Externo", fillcolor="#ECEFF1", color="#546E7A"];
+    l_pro [label="Componente propio", fillcolor="#E3F2FD", color="#1565C0"];
+    l_dat [label="Almacenamiento", shape=box, fillcolor="#FFF8E1", color="#EF6C00"];
+    l_seg [label="Control de seguridad", shape=box, fillcolor="#FFEBEE", color="#C62828"];
+    l_ext -> l_pro -> l_dat -> l_seg [style=invis];
+  }
+}

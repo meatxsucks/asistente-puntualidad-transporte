@@ -1,0 +1,40 @@
+// Contenedores: servicios de compose, puertos, healthcheck, volumen y variables (solo nombres).
+digraph contenedores {
+  rankdir=LR; label=<<b>02 Contenedores (compose.yaml)</b>>; fontsize=18;
+  fontname="Helvetica"; fontsize=12; labelloc=t; newrank=true;
+  node [fontname="Helvetica", fontsize=9, shape=box, style="filled", penwidth=1.8, margin="0.3,0.15"];
+  splines=ortho; nodesep=0.5; ranksep=0.8; pad=0.3; bgcolor=white;
+  edge [fontname="Helvetica", fontsize=9, color="#424242", fontcolor="#424242", penwidth=1.3];
+  subgraph cluster_externo {
+    label="Externo"; style="dashed"; color="#CFD8DC"; fontcolor="#78909C";
+    navegador [label=<<b><font point-size="11">Navegador</font></b><br/>localhost:8080>, fillcolor="#ECEFF1", color="#546E7A"];
+    cliente [label=<<b><font point-size="11">Cliente HTTP</font></b><br/>localhost:8000>, fillcolor="#ECEFF1", color="#546E7A"];
+    env [label=<<b><font point-size="11">.env del host</font></b><br/>(no entra a la imagen)>, shape=note, fillcolor="#ECEFF1", color="#546E7A"];
+  }
+  subgraph cluster_contenedor {
+    label=<<b>docker compose</b>>; labeljust=l; fontcolor="#1565C0"; style="dashed"; penwidth=1.8; color="#1565C0";
+    interfaz [label=<<b><font point-size="11">interfaz</font></b><br/>8080 -&gt; 8000<br/>API_URL=http://api:8000<br/>GET /preguntar?texto=>, fillcolor="#E3F2FD", color="#1565C0"];
+    api [label=<<b><font point-size="11">api</font></b><br/>8000 -&gt; 8000<br/>uvicorn 0.0.0.0<br/>USER app (uid 10001)>, fillcolor="#E3F2FD", color="#1565C0"];
+    salud [label=<<b><font point-size="11">HEALTHCHECK</font></b><br/>GET /salud>, shape=box, fillcolor="#FFEBEE", color="#C62828"];
+    vars [label=<<b><font point-size="11">MODELO  FUENTE</font></b><br/>OPENROUTER_API_KEY  GEMINI_API_KEY<br/>DTSM_USER  DTSM_PASSWORD  DTPM_DIR<br/>(${VAR:-})>, shape=box, fillcolor="#FFEBEE", color="#C62828"];
+  }
+  subgraph cluster_datos {
+    label="Datos"; style="dashed"; color="#CFD8DC"; fontcolor="#78909C";
+    volumen [label=<<b><font point-size="11">./data montado</font></b><br/>(solo con datos reales)>, shape=box, fillcolor="#FFF8E1", color="#EF6C00"];
+  }
+  navegador -> interfaz;
+  cliente -> api;
+  interfaz -> api [xlabel="depends_on:\nservice_healthy"];
+  salud -> api [dir=none, style=dashed];
+  env -> vars [xlabel="tiempo de\nejecucion", style=dashed, color="#C62828", fontcolor="#C62828"];
+  vars -> api;
+  api -> volumen [xlabel="/app/data"];
+  subgraph cluster_leyenda {
+    label="Leyenda"; style="dashed"; color="#7F8C8D"; fontsize=10;
+    l_ext [label="Externo", fillcolor="#ECEFF1", color="#546E7A"];
+    l_pro [label="Componente propio", fillcolor="#E3F2FD", color="#1565C0"];
+    l_dat [label="Almacenamiento", shape=box, fillcolor="#FFF8E1", color="#EF6C00"];
+    l_seg [label="Control de seguridad", shape=box, fillcolor="#FFEBEE", color="#C62828"];
+    l_ext -> l_pro -> l_dat -> l_seg [style=invis];
+  }
+}

@@ -1,0 +1,112 @@
+// 01 Contexto. Copiado de Accenture_IA/docs/diagrama_arquitectura_gate3.dot (git HEAD) y adaptado:
+// se agregan la interfaz, los archivos de DTPM_DIR y la leyenda.
+// Cada etiqueta de flecha es un nodo de texto en medio de la linea: con splines=ortho
+// Graphviz no ubica bien las etiquetas normales y las monta sobre las cajas.
+// group= alinea en linea recta los nodos de un mismo flujo.
+digraph contexto {
+    rankdir=LR;
+    splines=ortho;
+    newrank=true;
+    graph [fontname="Helvetica", pad=0.4, nodesep=0.45, ranksep=0.3,
+           label=<<B>01 Contexto</B><BR/> >, labelloc=t, fontsize=18];
+    node  [fontname="Helvetica", fontsize=11, shape=box, style=filled, penwidth=1.4,
+           width=2.4, height=0.85, margin="0.2,0.12"];
+    edge  [color="#4A4A4A", penwidth=1.2, arrowsize=0.8];
+
+    // ---------- fila 1: secretos
+    env      [group=secretos, shape=note, fillcolor="#FDECEA", color="#C62828",
+              label=<<B>.env</B><BR/><FONT POINT-SIZE="9">OPENROUTER_API_KEY · DTSM_USER · DTSM_PASSWORD</FONT>>];
+    deepseek [group=secretos, fillcolor="#ECEFF1", color="#546E7A",
+              label=<<B>DeepSeek</B><BR/><FONT POINT-SIZE="9">vía OpenRouter (MODELO=real)<BR/>modelo simulado por omisión</FONT>>];
+
+    // ---------- fila 2: ingesta / fila 3: archivos / fila 4: consulta
+    dtpm     [group=ingesta, fillcolor="#ECEFF1", color="#546E7A",
+              label=<<B>API DTPM</B><BR/><FONT POINT-SIZE="9">posiciones y alertas<BR/>usuario y clave en la URL</FONT>>];
+    archivos [group=archivos, fillcolor="#ECEFF1", color="#546E7A",
+              label=<<B>DTPM_DIR</B><BR/><FONT POINT-SIZE="9">catálogo DECO_VIGENTES_*.csv<BR/>frecuencias y paradas (xlsx)</FONT>>];
+    usuario  [group=consulta, fillcolor="#FFFFFF", color="#4A4A4A", label=<<B>Usuario</B>>];
+
+    subgraph cluster_contenedor {
+        label=<<B>Contenedores Docker (frontera)</B>>;
+        labeljust=l; fontsize=12; fontcolor="#1565C0";
+        style=dashed; color="#1565C0"; penwidth=1.4; margin=18;
+
+        colector     [group=ingesta, fillcolor="#E3F2FD", color="#1565C0",
+                      label=<<B>Colector DTPM</B><BR/><FONT POINT-SIZE="9">una foto cada 60 s</FONT>>];
+        reconstruir  [group=archivos, fillcolor="#E3F2FD", color="#1565C0",
+                      label=<<B>Reconstrucción</B><BR/><FONT POINT-SIZE="9">python -m ingesta.reconstruir</FONT>>];
+        sqlite       [group=ingesta, fillcolor="#FFF8E1", color="#EF6C00",
+                      label=<<B>SQLite</B><BR/><FONT POINT-SIZE="9">posiciones · alertas · catálogo<BR/>programa de operación</FONT>>];
+        interfaz     [group=consulta, fillcolor="#E3F2FD", color="#1565C0",
+                      label=<<B>Interfaz</B><BR/><FONT POINT-SIZE="9">:8080 · /preguntar?texto=</FONT>>];
+        fastapi      [group=consulta, fillcolor="#E3F2FD", color="#1565C0",
+                      label=<<B>Servicio FastAPI</B><BR/><FONT POINT-SIZE="9">:8000 · /salud · /consultas<BR/>/servicios/{codigo}/cumplimiento</FONT>>];
+        orquestacion [group=consulta, fillcolor="#E3F2FD", color="#1565C0",
+                      label=<<B>Orquestación</B><BR/><FONT POINT-SIZE="9">filtro de entrada<BR/>agente con herramientas<BR/>comprobación de cifras</FONT>>];
+        indice       [group=consulta, fillcolor="#FFF8E1", color="#EF6C00",
+                      label=<<B>Índice por palabras clave</B><BR/><FONT POINT-SIZE="9">desde corpus/</FONT>>];
+
+        subgraph etiquetas_internas {
+            node [shape=plaintext, style="", width=0, height=0, margin="0.05,0.03", fontsize=9, fontcolor="#333333"];
+            e_colector [group=ingesta,  label="fotos en\ndata/raw"];
+            e_reconst  [group=archivos, label="datos\nnormalizados"];
+            e_interfaz [group=consulta, label="POST\n/consultas"];
+            e_api      [group=consulta, label="pregunta validada /\nrespuesta comprobada"];
+            e_indice   [group=consulta, label="palabras clave /\nfragmentos con fuente"];
+            e_sqlite   [label="herramienta /\ncifras"];
+            e_modelo   [label="pregunta + contexto /\nborrador"];
+        }
+    }
+
+    subgraph etiquetas_externas {
+        node [shape=plaintext, style="", width=0, height=0, margin="0.05,0.03", fontsize=9, fontcolor="#333333"];
+        e_usuario  [group=consulta, label="pregunta /\nrespuesta JSON\ncon fuentes"];
+        e_dtpm     [group=ingesta,  label="cada >= 60 s"];
+        e_archivos [group=archivos, label="lectura\n(volumen)"];
+        e_cred     [label="credenciales", fontcolor="#C62828"];
+        e_clave    [group=secretos, label="clave", fontcolor="#C62828"];
+    }
+
+    leyenda [shape=plaintext, style="", margin=0, label=<
+      <TABLE BORDER="1" COLOR="#9E9E9E" STYLE="dashed" CELLBORDER="1" CELLSPACING="4" CELLPADDING="4">
+        <TR><TD BORDER="0"><FONT POINT-SIZE="10">Leyenda</FONT></TD></TR>
+        <TR><TD BGCOLOR="#ECEFF1" COLOR="#546E7A"><FONT POINT-SIZE="9">Externo</FONT></TD></TR>
+        <TR><TD BGCOLOR="#E3F2FD" COLOR="#1565C0"><FONT POINT-SIZE="9">Componente propio</FONT></TD></TR>
+        <TR><TD BGCOLOR="#FFF8E1" COLOR="#EF6C00"><FONT POINT-SIZE="9">Almacenamiento</FONT></TD></TR>
+        <TR><TD BGCOLOR="#FDECEA" COLOR="#C62828"><FONT POINT-SIZE="9">Secreto / seguridad</FONT></TD></TR>
+      </TABLE>>];
+
+    // columnas (de izquierda a derecha)
+    { rank=same; env; usuario; dtpm; archivos; leyenda; }
+    { rank=same; e_cred; e_dtpm; e_archivos; e_usuario; }
+    { rank=same; colector; reconstruir; interfaz; }
+    { rank=same; e_colector; e_reconst; e_interfaz; }
+    { rank=same; fastapi; }
+    { rank=same; e_api; }
+    { rank=same; orquestacion; }
+    { rank=same; e_indice; e_sqlite; }
+    { rank=same; sqlite; e_modelo; indice; }
+    { rank=same; deepseek; e_clave; }
+
+    // consulta (ida y vuelta)
+    usuario      -> e_usuario  [dir=back];  e_usuario  -> interfaz;
+    interfaz     -> e_interfaz [dir=back];  e_interfaz -> fastapi;
+    fastapi      -> e_api      [dir=back];  e_api      -> orquestacion;
+    orquestacion -> e_indice   [dir=back];  e_indice   -> indice;
+    orquestacion -> e_sqlite   [dir=back];  e_sqlite   -> sqlite;
+    orquestacion -> e_modelo   [dir=back];  e_modelo   -> deepseek;
+
+    // ingesta
+    dtpm     -> e_dtpm     [arrowhead=none];  e_dtpm     -> colector;
+    colector -> e_colector [arrowhead=none];  e_colector -> reconstruir;
+    archivos -> e_archivos [arrowhead=none];  e_archivos -> reconstruir;
+    reconstruir -> e_reconst [arrowhead=none]; e_reconst -> sqlite;
+
+    // leyenda al final de la primera columna, fuera del flujo
+    archivos -> leyenda [style=invis];
+
+    // secretos: solo en tiempo de ejecucion
+    edge [style=dashed, color="#C62828"];
+    env -> e_cred  [arrowhead=none];  e_cred  -> colector;
+    env -> e_clave [arrowhead=none];  e_clave -> deepseek;
+}
