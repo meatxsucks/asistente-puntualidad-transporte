@@ -21,7 +21,7 @@ digraph contexto {
 
     // ---------- fila 2: ingesta / fila 3: archivos / fila 4: consulta
     dtpm     [group=ingesta, fillcolor="#ECEFF1", color="#546E7A",
-              label=<<B>API DTPM</B><BR/><FONT POINT-SIZE="9">posiciones y alertas<BR/>usuario y clave en la URL</FONT>>];
+              label=<<B>API DTPM</B><BR/><FONT POINT-SIZE="9">posiciones y alertas<BR/>autenticación HTTP</FONT>>];
     archivos [group=archivos, fillcolor="#ECEFF1", color="#546E7A",
               label=<<B>DTPM_DIR</B><BR/><FONT POINT-SIZE="9">catálogo DECO_VIGENTES_*.csv<BR/>frecuencias y paradas (xlsx)</FONT>>];
     usuario  [group=consulta, fillcolor="#FFFFFF", color="#4A4A4A", label=<<B>Usuario</B>>];

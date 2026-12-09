@@ -64,7 +64,7 @@ Se copian de `.env.example` a `.env`, que nunca se commitea.
 |---|---|---|
 | `FUENTE` | `fixtures` (sin red) o `dtpm` | `fixtures` |
 | `MODELO` | `simulado` o `real` | `simulado` |
-| `DTSM_USER`, `DTSM_PASSWORD` | Credenciales de la API del DTPM (van en la URL) | — |
+| `DTSM_USER`, `DTSM_PASSWORD` | Credenciales de la API del DTPM (autenticación HTTP, en la cabecera `Authorization`) | — |
 | `DTPM_DIR` | Carpeta con el catálogo y el programa de operación | — |
 | `OPENROUTER_API_KEY` | Modelo real (DeepSeek vía OpenRouter) | — |
 | `GEMINI_API_KEY` | Reutilizada del proyecto anterior | — |

@@ -1,7 +1,7 @@
 # Fuentes de datos y sus campos
 
 ## Posiciones de buses
-Fuente: `GET http://www.dtpmetropolitano.cl/posiciones`, con usuario y clave como parámetros de la URL. La respuesta es un JSON con `fecha_consulta` (aaaammddHHMMSS) y `posiciones`, una lista de textos. Cada texto es un bus con sus últimas 4 lecturas, separadas por punto y coma. Cada lectura tiene 12 campos: fecha_gps (dd-mm-aaaa HH:MM:SS), patente, latitud, longitud, velocidad, dos campos sin uso, servicio, sentido (I de ida, R de regreso), codigo_a, codigo_b (código de ruta, por ejemplo "T307 00I") y fecha_recepcion. La patente se guarda con hash sha256 de 10 caracteres y nunca en claro.
+Fuente: `GET http://www.dtpmetropolitano.cl/posiciones`, con autenticación HTTP: el usuario y la clave van en la cabecera `Authorization`, no en la URL. La respuesta es un JSON con `fecha_consulta` (aaaammddHHMMSS) y `posiciones`, una lista de textos. Cada texto es un bus con sus últimas 4 lecturas, separadas por punto y coma. Cada lectura tiene 12 campos: fecha_gps (dd-mm-aaaa HH:MM:SS), patente, latitud, longitud, velocidad, dos campos sin uso, servicio, sentido (I de ida, R de regreso), codigo_a, codigo_b (código de ruta, por ejemplo "T307 00I") y fecha_recepcion. La patente se guarda con hash sha256 de 10 caracteres y nunca en claro.
 
 ## Alertas
 Fuente: `GET http://www.dtpmetropolitano.cl/alertas`. La respuesta trae `cantidadRegistros`, `estado` (1 si respondió bien) y `registros`. Cada alerta indica servicio, sentido, tipo, descripción corta, texto, valor límite, fechas, operador y patente. El texto puede venir cortado. La Alerta-09 significa que el bus está sin transmisión; su valor límite es 180 segundos.
