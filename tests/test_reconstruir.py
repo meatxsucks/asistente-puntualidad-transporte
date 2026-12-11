@@ -10,6 +10,8 @@ def test_reconstruir_es_idempotente(tmp_path):
     assert primero == segundo
     assert primero["lecturas"] > 0 and primero["indice_secciones"] > 0
     assert primero["lecturas_obsoletas"] > 0 and primero["lecturas_fuera_catalogo"] > 0
+    assert primero["lecturas_obsoletas"] == 1  # el bus de 2019 repite la misma lectura en todas las fotos: cuenta una vez
+    assert primero["lecturas_repetidas"] > 0
 
 
 def test_la_base_no_contiene_patentes_en_claro(tmp_path):

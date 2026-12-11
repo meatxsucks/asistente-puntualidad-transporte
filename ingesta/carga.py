@@ -24,7 +24,7 @@ CREATE TABLE alertas (
     sin_transmision INTEGER, bus TEXT, operador TEXT, PRIMARY KEY (origen, id, fecha_foto));
 CREATE TABLE conteos_foto (
     fecha_consulta TEXT PRIMARY KEY, buses INTEGER, validas INTEGER,
-    obsoletas INTEGER, atrasadas INTEGER, fuera_catalogo INTEGER, invalidas INTEGER);
+    obsoletas INTEGER, atrasadas INTEGER, fuera_catalogo INTEGER, invalidas INTEGER, repetidas INTEGER);
 """
 
 
@@ -66,10 +66,15 @@ def cargar(ruta_db, catalogo, frecuencias, paradas, fotos, alertas, vigencia_min
     for s in catalogo:
         ts_de.setdefault(s["servicio"], s["codigo_ts"])
     total = Counter()
+    vistas = set()  # cada bus repite sus ultimas lecturas en varias fotos: se clasifica solo la primera vez
     for lecturas, conteos_parser in fotos:
         por_foto = Counter(invalidas=conteos_parser["lecturas_invalidas"] + conteos_parser["buses_mal_formados"])
         validas = []
         for lec in lecturas:
+            if (lec["bus"], lec["fecha_gps"]) in vistas:
+                por_foto["repetida"] += 1
+                continue
+            vistas.add((lec["bus"], lec["fecha_gps"]))
             clase = clasificar(lec, ts_de, vigencia_min)
             por_foto[clase] += 1
             if clase == "valida":
@@ -84,6 +89,7 @@ def cargar(ruta_db, catalogo, frecuencias, paradas, fotos, alertas, vigencia_min
                 "atrasadas": por_foto["atrasada"],
                 "fuera_catalogo": por_foto["fuera_catalogo"],
                 "invalidas": por_foto["invalidas"],
+                "repetidas": por_foto["repetida"],
             }])
         total.update(por_foto)
 
@@ -96,4 +102,5 @@ def cargar(ruta_db, catalogo, frecuencias, paradas, fotos, alertas, vigencia_min
     resumen["lecturas_atrasadas"] = total["atrasada"]
     resumen["lecturas_fuera_catalogo"] = total["fuera_catalogo"]
     resumen["lecturas_invalidas"] = total["invalidas"]
+    resumen["lecturas_repetidas"] = total["repetida"]
     return resumen

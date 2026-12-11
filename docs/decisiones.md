@@ -9,7 +9,7 @@ Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus c
   2. Descartar las lecturas con `fecha_gps` más de N minutos anterior a `fecha_consulta`.
   3. Usar solo la lectura más reciente de cada bus.
 - **Decisión:** la alternativa 2, con N = 5 min por omisión, configurable. Las 4 lecturas se conservan, porque dan más resolución para detectar el paso por el punto de control (D-03).
-  - En los conteos se separan las lecturas de más de 7 días (`obsoletas`: GPS que no transmite) de las de más de N min (`atrasadas`). Las dos se descartan, pero así se distingue un GPS muerto de un retraso de transmisión.
+  - En los conteos se separan las lecturas de más de 7 días (`obsoletas`: GPS que no transmite) de las de más de N min (`atrasadas`). Las dos se descartan, pero así se distingue un GPS muerto de un retraso de transmisión. Cada lectura se clasifica una sola vez, en la primera foto donde aparece: el bus repite sus últimas lecturas en las fotos siguientes, y sin esto se contaban como atrasadas lecturas que ya habían entrado como válidas.
 - **Consecuencias y costo:**
   - El colector cuenta las lecturas obsoletas por foto, así que la pérdida se ve.
   - Antes de comparar, la hora del GPS se pasa de UTC a hora de Santiago con `zoneinfo`. Sin esa conversión, todas las lecturas quedan 3 h "atrasadas". Así se detectó en la primera foto real.
