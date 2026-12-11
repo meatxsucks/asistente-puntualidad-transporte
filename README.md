@@ -97,7 +97,7 @@ verificar_ficha.py  verificador de la ficha de diseño
 | Qué | Dónde | ¿Se commitea? |
 |---|---|---|
 | Datos sintéticos: 60 fotos, catálogo, frecuencias y paradas, con casos sucios y patentes ficticias `TEST..` | `tests/fixtures/` | Sí |
-| Muestra real autorizada: catálogo, hoja `Frec`, paradas base y una hora de fotos de buses comerciales (`.json.gz`, patentes con hash) | `data/muestra/` | Sí (`scripts/generar_muestra.py`) |
+| Muestra real autorizada: catálogo, frecuencias y paradas en CSV, y una hora de fotos de buses comerciales (`.json.gz`, patentes con hash) | `data/muestra/` | Sí (`scripts/generar_muestra.py`) |
 | Catálogo y programa de operación reales, descargados del sitio del DTPM | `DTPM_DIR` | No |
 | Fotos reales del colector, con patentes ya convertidas a hash | `data/raw/` | No (`.gitignore`) |
 | Base y índice generados | `data/puntualidad.db`, `data/indice.json` | No (`.gitignore`) |

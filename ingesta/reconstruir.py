@@ -6,11 +6,13 @@
 Solo imprime conteos y la huella del indice, nunca contenido de las filas.
 """
 import argparse
+import csv
 import glob
 import gzip
 import json
 import os
 import sys
+from collections import Counter
 from pathlib import Path
 
 from ingesta import carga, indice, parsers
@@ -22,13 +24,19 @@ MUESTRA = RAIZ / "data" / "muestra"  # recorte real versionado (scripts/generar_
 
 def rutas(fuente):
     """Archivos de entrada segun la fuente (D-02)."""
-    if fuente in ("fixtures", "muestra"):
-        carpeta = FIXTURES if fuente == "fixtures" else MUESTRA
+    if fuente == "fixtures":
         return {
-            "catalogo": carpeta / "catalogo.csv",
-            "frecuencias": carpeta / "frecuencias.xlsx",
-            "paradas": carpeta / "paradas.xlsx",
-            "raw": carpeta / "raw",
+            "catalogo": FIXTURES / "catalogo.csv",
+            "frecuencias": FIXTURES / "frecuencias.xlsx",
+            "paradas": FIXTURES / "paradas.xlsx",
+            "raw": FIXTURES / "raw",
+        }
+    if fuente == "muestra":  # frecuencias y paradas ya limpias, en CSV
+        return {
+            "catalogo": MUESTRA / "catalogo.csv",
+            "frecuencias": MUESTRA / "frecuencias.csv",
+            "paradas": MUESTRA / "paradas.csv",
+            "raw": MUESTRA / "raw",
         }
     base = os.environ.get("DTPM_DIR")
     if not base or not Path(base).is_dir():
@@ -54,11 +62,22 @@ def leer_json(archivo):
         return json.load(f)
 
 
+def leer_csv(ruta, tipos):
+    """Filas limpias de la muestra; '' pasa a None y las columnas de tipos se convierten."""
+    with open(ruta, encoding="utf-8", newline="") as f:
+        return [{k: (tipos[k](v) if k in tipos and v else v or None) for k, v in fila.items()}
+                for fila in csv.DictReader(f)], Counter()
+
+
 def reconstruir(fuente, ruta_db, ruta_indice, vigencia_min):
     r = rutas(fuente)
     catalogo, c_cat = parsers.parse_catalogo(r["catalogo"].read_text(encoding="latin-1"))
-    frecuencias, c_frec = parsers.parse_frecuencias(r["frecuencias"])
-    paradas, c_par = parsers.parse_paradas(r["paradas"])
+    if r["frecuencias"].suffix == ".csv":
+        frecuencias, c_frec = leer_csv(r["frecuencias"], {"buses_hora": float, "intervalo_min": float})
+        paradas, c_par = leer_csv(r["paradas"], {"orden": int, "x": float, "y": float})
+    else:
+        frecuencias, c_frec = parsers.parse_frecuencias(r["frecuencias"])
+        paradas, c_par = parsers.parse_paradas(r["paradas"])
     fotos, alertas = [], []
     for archivo in sorted(r["raw"].glob("posiciones_*.json*")):
         fotos.append(parsers.parse_posiciones(leer_json(archivo)))

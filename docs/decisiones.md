@@ -27,13 +27,12 @@ Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus c
 - **Decisión:** la alternativa 2. `FUENTE=fixtures` es el valor por omisión. Con `FUENTE=dtpm` se usan `data/raw/` y `DTPM_DIR`, montados como volumen.
 - **Revisión (2026-12-11):** se autorizó usar datos reales, y se suma la alternativa 1 para que la demo muestre datos reales a quien clone el repo. `data/muestra/` es un recorte real versionado que arma `scripts/generar_muestra.py`:
   - el catálogo;
-  - la hoja `Frec` vigente;
-  - las paradas de la variante base;
+  - las frecuencias y las paradas de la variante base, ya limpias y en CSV (el DTPM las publica en Excel de 15 y 80 MB);
   - una hora de fotos con solo los buses comerciales que transmitieron en el último día, comprimidas con gzip.
   
   Las patentes siguen con hash (D-05). Se usa con `FUENTE=muestra`. Las pruebas siguen con los datos sintéticos, porque son los únicos que cubren todos los casos sucios.
 - **Consecuencias y costo:**
-  - Al repo solo entra la muestra real, que pesa unos 10 a 20 MB y nunca trae patentes en claro. `data/raw/` y las bases siguen fuera de git.
+  - Al repo solo entra la muestra real, que pesa unos 15 a 25 MB y nunca trae patentes en claro. `data/raw/` y las bases siguen fuera de git.
   - Hay que mantener los datos de prueba alineados con el formato real, incluidos los casos sucios.
   - Los archivos de `DTPM_DIR` se descargaron del sitio del DTPM.
 - **Diagrama:** 01 Contexto, 02 Contenedores y 06 Despliegue.

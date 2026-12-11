@@ -1,22 +1,20 @@
-"""Arma data/muestra/: recorte versionable de datos reales del DTPM (uso autorizado), en los formatos
-que leen los parsers, para que `python -m ingesta.reconstruir --fuente muestra` funcione sin credenciales.
+"""Arma data/muestra/: recorte versionable de datos reales del DTPM (uso autorizado), en CSV y JSON,
+para que `python -m ingesta.reconstruir --fuente muestra` funcione sin credenciales.
 
 Uso, desde la raiz y con DTPM_DIR definido: python scripts/generar_muestra.py
 
 - catalogo.csv: copia del DECO_VIGENTES mas reciente.
-- frecuencias.xlsx: solo la hoja Frec vigente (valores).
-- paradas.xlsx: solo la primera hoja, variante base.
+- frecuencias.csv y paradas.csv: las filas ya limpias por los parsers (el DTPM las publica en xlsx de 15 y 80 MB).
 - raw/*.json.gz: fotos de data/raw/ con solo buses de servicios del catalogo que transmitieron en el
   ultimo dia, y alertas de esos servicios. Las patentes ya vienen con hash desde el colector (D-05).
 """
+import csv
 import gzip
 import json
 import shutil
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
-
-import openpyxl
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from ingesta import parsers  # noqa: E402
@@ -25,21 +23,12 @@ from ingesta.reconstruir import RAIZ, rutas  # noqa: E402
 DESTINO = RAIZ / "data" / "muestra"
 
 
-def copiar_hoja(origen, destino, elegir, filtrar=lambda fila: True):
-    wb = openpyxl.load_workbook(origen, read_only=True, data_only=True)
-    hoja = elegir(wb)
-    nuevo = openpyxl.Workbook(write_only=True)
-    salida = nuevo.create_sheet(hoja.title)
-    filas = hoja.iter_rows(values_only=True)
-    salida.append(next(filas))
-    n = 0
-    for fila in filas:
-        if filtrar(fila):
-            salida.append(fila)
-            n += 1
-    wb.close()
-    nuevo.save(destino)
-    return n
+def escribir_csv(filas, destino):
+    with open(destino, "w", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(filas[0]))
+        w.writeheader()
+        w.writerows(filas)
+    return len(filas)
 
 
 def reciente(bus, consulta, servicios):
@@ -60,11 +49,10 @@ def main():
     catalogo, _ = parsers.parse_catalogo(origen["catalogo"].read_text(encoding="latin-1"))
     servicios = {f["servicio"] for f in catalogo}
 
-    n_frec = copiar_hoja(origen["frecuencias"], DESTINO / "frecuencias.xlsx",
-                         lambda wb: next(ws for ws in wb.worksheets if ws.title.startswith("Frec(")))
-    col_variante = 4  # 'Varian-te'
-    n_par = copiar_hoja(origen["paradas"], DESTINO / "paradas.xlsx", lambda wb: wb.worksheets[0],
-                        lambda fila: fila[col_variante] in (None, ""))
+    n_frec = escribir_csv(parsers.parse_frecuencias(origen["frecuencias"])[0], DESTINO / "frecuencias.csv")
+    n_par = escribir_csv(parsers.parse_paradas(origen["paradas"])[0], DESTINO / "paradas.csv")
+    for viejo in DESTINO.glob("*.xlsx"):
+        viejo.unlink()
 
     buses = alertas = 0
     for archivo in sorted(origen["raw"].glob("*.json")):
