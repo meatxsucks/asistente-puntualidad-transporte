@@ -6,7 +6,7 @@ Toma las posiciones GPS del DTPM, mide el intervalo entre buses cuando pasan por
 
 Proyecto final (Gate 3) de la Especialización en IA Generativa (Accenture/Skillnest), perfil Data / DevOps junior. Período: del 2 al 18 de diciembre de 2026 (39 h).
 
-> **Estado:** Fases 0 y 1 listas: diseño, ingesta, SQLite y reconstrucción. El colector, el indicador, la API, Docker y la defensa vienen en las fases 2 a 7 (ver `docs/ficha_diseno_funcional.md`).
+> **Estado:** Fases 0 y 1 listas: diseño, ingesta, SQLite y reconstrucción. Fase 2 en curso: colector listo y probado contra la API real. El indicador, la API, Docker y la defensa vienen en las fases 3 a 7 (ver `docs/ficha_diseno_funcional.md`).
 
 ## Cómo funciona
 
@@ -46,7 +46,15 @@ Para regenerar los datos sintéticos (semilla fija, mismo resultado siempre):
 python scripts/generar_fixtures.py
 ```
 
-Para explorar la API real del DTPM con tus credenciales está `probar_dtpm.ipynb`. Respeta 60 s entre consultas, nunca imprime la URL y enmascara las patentes. Queda fuera de git porque sus salidas traen datos reales.
+## Recolectar fotos reales
+
+```bash
+python -m ingesta.colector --minutos 60
+```
+
+Guarda en `data/raw/` una foto de posiciones y otra de alertas por minuto, que es lo que la fuente se actualiza. Las patentes van en hash desde antes de escribir a disco. Ante un 429, un 5xx o un corte de red reintenta con espera de 15, 30 y 60 s. Ante un 401, un 403 o una IP no enrolada (`estado -103`) se detiene. El log solo muestra rutas, códigos y conteos.
+
+Para explorar la API a mano está `probar_dtpm.ipynb`. Usa autenticación HTTP Basic, respeta 60 s entre consultas y enmascara las patentes. Queda fuera de git porque sus salidas traen datos reales.
 
 ## Pruebas y verificadores
 
@@ -73,7 +81,7 @@ Se copian de `.env.example` a `.env`, que nunca se commitea.
 ## Estructura
 
 ```
-ingesta/            parsers, normalización de códigos, UTM, carga a SQLite, índice y reconstrucción
+ingesta/            colector, parsers, normalización de códigos, UTM, carga a SQLite, índice y reconstrucción
 corpus/             notas que la recuperación cita (archivo#sección)
 scripts/            generar_fixtures.py, generar_diagramas.py
 tests/              pruebas; tests/fixtures/ son los datos sintéticos
