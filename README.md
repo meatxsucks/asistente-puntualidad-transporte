@@ -34,6 +34,9 @@ Un solo comando regenera desde cero la base SQLite y el índice. Se puede correr
 # Con datos sintéticos (sin red ni claves): lo que usan las pruebas, Docker y la demo
 python -m ingesta.reconstruir --fuente fixtures
 
+# Con la muestra real versionada (una hora de fotos del DTPM, sin credenciales)
+python -m ingesta.reconstruir --fuente muestra
+
 # Con datos reales: catálogo y programa de operación desde DTPM_DIR, fotos desde data/raw/
 python -m ingesta.reconstruir --fuente dtpm
 ```
@@ -94,6 +97,7 @@ verificar_ficha.py  verificador de la ficha de diseño
 | Qué | Dónde | ¿Se commitea? |
 |---|---|---|
 | Datos sintéticos: 60 fotos, catálogo, frecuencias y paradas, con casos sucios y patentes ficticias `TEST..` | `tests/fixtures/` | Sí |
+| Muestra real autorizada: catálogo, hoja `Frec`, paradas base y una hora de fotos de buses comerciales (`.json.gz`, patentes con hash) | `data/muestra/` | Sí (`scripts/generar_muestra.py`) |
 | Catálogo y programa de operación reales, descargados del sitio del DTPM | `DTPM_DIR` | No |
 | Fotos reales del colector, con patentes ya convertidas a hash | `data/raw/` | No (`.gitignore`) |
 | Base y índice generados | `data/puntualidad.db`, `data/indice.json` | No (`.gitignore`) |
