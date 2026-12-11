@@ -1,0 +1,50 @@
+import sqlite3
+
+import pytest
+
+from analisis import intervalos as iv
+from ingesta.reconstruir import reconstruir
+
+
+@pytest.fixture(scope="module")
+def con(tmp_path_factory):
+    db = tmp_path_factory.mktemp("db") / "p.db"
+    reconstruir("fixtures", db, db.with_suffix(".json"), 5)
+    return sqlite3.connect(db)
+
+
+def medir(con, codigo_ts, sentido):
+    punto = iv.punto_control(con, codigo_ts, sentido)
+    lecturas = con.execute("SELECT bus, fecha_gps, x, y FROM lecturas WHERE codigo_ts = ? AND sentido = ?",
+                           (codigo_ts, sentido)).fetchall()
+    return iv.intervalos(iv.pasos(lecturas, punto))
+
+
+def test_intervalos_del_506_ida_calzan_con_las_salidas_del_escenario(con):
+    # salidas cada 8, 9, 7, 12, 8 y 4 min pasan por la parada central entre 07:05 y 07:54
+    assert [round(i) for i in medir(con, "506", "I")] == [8, 9, 7, 12, 8, 4]
+
+
+def test_cumplimiento_del_506_ida_en_pma_es_4_de_6(con):
+    r = iv.cumplimiento(medir(con, "506", "I"), programado_min=8.0)
+    assert r == {"estado": "ok", "intervalos": 6, "cumplen": 4, "porcentaje": 66.7, "programado_min": 8.0}
+
+
+def test_con_menos_de_3_intervalos_no_hay_porcentaje(con):
+    r = iv.cumplimiento(medir(con, "506", "R"), programado_min=8.0)  # solo 2 buses de regreso
+    assert r["estado"] == "datos_insuficientes" and "porcentaje" not in r
+
+
+def test_tolerancia_es_20_por_ciento_inclusive():
+    assert iv.cumplimiento([8.0, 9.6, 6.4], 8.0)["cumplen"] == 3
+    assert iv.cumplimiento([9.7, 6.3, 8.0], 8.0)["cumplen"] == 1
+
+
+def test_un_bus_que_vuelve_es_otra_visita():
+    t = lambda m: f"2026-12-03T07:{m:02d}:00"
+    lecturas = [("a", t(0), 0, 0), ("a", t(1), 50, 0), ("b", t(10), 0, 0), ("a", t(40), 0, 0)]
+    assert [b for _, b in iv.pasos(lecturas, (0, 0))] == ["a", "b", "a"]
+
+
+def test_servicio_sin_paradas_no_tiene_punto_de_control(con):
+    assert iv.punto_control(con, "XYZ999", "I") is None
