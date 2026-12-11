@@ -2,12 +2,6 @@
 
 Los diagramas están en `docs/arquitectura/*.dot` y se generan con `python scripts/generar_diagramas.py` (Graphviz, `dot -Tpng`). El de componentes se copia también a `docs/diagrama_arquitectura.png`, que es el que cita la ficha.
 
-Todos usan el mismo estilo, el del diagrama del Gate 3: cajas rectas con borde grueso, flechas en ángulo recto y el contenedor como marco azul discontinuo. Los colores:
-- gris para lo externo;
-- azul para los componentes propios;
-- naranjo para el almacenamiento;
-- rojo para los controles de seguridad y los secretos (en las flechas, rojo discontinuo).
-
 > Estado: diseño de la Fase 0. En la Fase 7 se revisa que cada diagrama refleje el código final.
 
 ## 01 Contexto
