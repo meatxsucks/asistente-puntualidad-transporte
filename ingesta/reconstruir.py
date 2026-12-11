@@ -7,6 +7,7 @@ Solo imprime conteos y la huella del indice, nunca contenido de las filas.
 """
 import argparse
 import glob
+import gzip
 import json
 import os
 import sys
@@ -16,16 +17,18 @@ from ingesta import carga, indice, parsers
 
 RAIZ = Path(__file__).resolve().parent.parent
 FIXTURES = RAIZ / "tests" / "fixtures"
+MUESTRA = RAIZ / "data" / "muestra"  # recorte real versionado (scripts/generar_muestra.py)
 
 
 def rutas(fuente):
     """Archivos de entrada segun la fuente (D-02)."""
-    if fuente == "fixtures":
+    if fuente in ("fixtures", "muestra"):
+        carpeta = FIXTURES if fuente == "fixtures" else MUESTRA
         return {
-            "catalogo": FIXTURES / "catalogo.csv",
-            "frecuencias": FIXTURES / "frecuencias.xlsx",
-            "paradas": FIXTURES / "paradas.xlsx",
-            "raw": FIXTURES / "raw",
+            "catalogo": carpeta / "catalogo.csv",
+            "frecuencias": carpeta / "frecuencias.xlsx",
+            "paradas": carpeta / "paradas.xlsx",
+            "raw": carpeta / "raw",
         }
     base = os.environ.get("DTPM_DIR")
     if not base or not Path(base).is_dir():
@@ -45,16 +48,22 @@ def rutas(fuente):
     }
 
 
+def leer_json(archivo):
+    abrir = gzip.open if archivo.suffix == ".gz" else open
+    with abrir(archivo, "rt", encoding="utf-8") as f:
+        return json.load(f)
+
+
 def reconstruir(fuente, ruta_db, ruta_indice, vigencia_min):
     r = rutas(fuente)
     catalogo, c_cat = parsers.parse_catalogo(r["catalogo"].read_text(encoding="latin-1"))
     frecuencias, c_frec = parsers.parse_frecuencias(r["frecuencias"])
     paradas, c_par = parsers.parse_paradas(r["paradas"])
     fotos, alertas = [], []
-    for archivo in sorted(r["raw"].glob("posiciones_*.json")):
-        fotos.append(parsers.parse_posiciones(json.loads(archivo.read_text(encoding="utf-8"))))
-    for archivo in sorted(r["raw"].glob("alertas_*.json")):
-        filas, _ = parsers.parse_alertas(json.loads(archivo.read_text(encoding="utf-8")), archivo.stem.split("_", 1)[1])
+    for archivo in sorted(r["raw"].glob("posiciones_*.json*")):
+        fotos.append(parsers.parse_posiciones(leer_json(archivo)))
+    for archivo in sorted(r["raw"].glob("alertas_*.json*")):
+        filas, _ = parsers.parse_alertas(leer_json(archivo), archivo.name.split("_", 1)[1].split(".")[0])
         alertas += filas
 
     Path(ruta_db).parent.mkdir(parents=True, exist_ok=True)
@@ -73,7 +82,7 @@ def reconstruir(fuente, ruta_db, ruta_indice, vigencia_min):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--fuente", choices=["fixtures", "dtpm"], default=os.environ.get("FUENTE", "fixtures"))
+    p.add_argument("--fuente", choices=["fixtures", "muestra", "dtpm"], default=os.environ.get("FUENTE", "fixtures"))
     p.add_argument("--db", default=str(RAIZ / "data" / "puntualidad.db"))
     p.add_argument("--indice", default=str(RAIZ / "data" / "indice.json"))
     p.add_argument("--vigencia-min", type=int, default=int(os.environ.get("VIGENCIA_MIN", 5)))

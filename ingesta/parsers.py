@@ -189,11 +189,12 @@ def parse_frecuencias(ruta_xlsx):
     hoja = next(ws for ws in wb.worksheets if ws.title.startswith("Frec("))
     filas_xlsx = list(hoja.iter_rows(values_only=True))
     wb.close()
+    franjas = filas_xlsx[2]
     tipos, actual = [], None
-    for v in filas_xlsx[1]:
+    for j in range(len(franjas)):  # la fila 2 puede venir recortada si sus ultimas celdas estan vacias
+        v = filas_xlsx[1][j] if j < len(filas_xlsx[1]) else None
         actual = v.strip() if isinstance(v, str) and v.strip() else actual
         tipos.append(actual)
-    franjas = filas_xlsx[2]
     filas = []
     for r in filas_xlsx[3:]:
         if not isinstance(r[0], (int, float)):  # pie de pagina o fila vacia
@@ -231,7 +232,9 @@ def parse_paradas(ruta_xlsx):
     wb.close()
     col = {" ".join(str(n).split()): i for i, n in enumerate(filas_xlsx[0]) if n}  # 'Orden\nCirc.', dobles espacios
     filas = []
+    ancho = len(filas_xlsx[0])
     for r in filas_xlsx[1:]:
+        r = tuple(r) + (None,) * (ancho - len(r))  # filas recortadas si sus ultimas celdas estan vacias
         codigo_ts = normalizar(r[col["Código TS"]])
         if codigo_ts is None:
             conteos["filas_vacias"] += 1
