@@ -14,6 +14,9 @@ CREATE TABLE frecuencias (
 CREATE TABLE paradas (
     codigo_ts TEXT, codigo_usuario TEXT, sentido TEXT, orden INTEGER, paradero TEXT,
     x REAL, y REAL, PRIMARY KEY (codigo_ts, sentido, orden));
+CREATE TABLE programa (
+    codigo_ts TEXT, sentido TEXT, tipo_dia TEXT, media_hora TEXT, salidas INTEGER,
+    velocidad_kmh REAL, distancia_km REAL, PRIMARY KEY (codigo_ts, sentido, tipo_dia, media_hora));
 CREATE TABLE lecturas (
     bus TEXT, fecha_gps TEXT, fecha_consulta TEXT, x REAL, y REAL, velocidad REAL,
     servicio TEXT, variante TEXT, sentido TEXT, codigo_ts TEXT,
@@ -54,13 +57,14 @@ def _insertar(con, tabla, filas):
         )
 
 
-def cargar(ruta_db, catalogo, frecuencias, paradas, fotos, alertas, vigencia_min):
+def cargar(ruta_db, catalogo, frecuencias, paradas, fotos, alertas, vigencia_min, programa=()):
     """fotos: lista de (filas_lecturas, conteos_parser). Devuelve conteos por tabla y filtro."""
     con = sqlite3.connect(ruta_db)
     con.executescript(ESQUEMA)
     _insertar(con, "servicios", catalogo)
     _insertar(con, "frecuencias", frecuencias)
     _insertar(con, "paradas", paradas)
+    _insertar(con, "programa", list(programa))
 
     ts_de = {}  # servicio normalizado (T506) -> codigo TS (506)
     for s in catalogo:
@@ -95,7 +99,7 @@ def cargar(ruta_db, catalogo, frecuencias, paradas, fotos, alertas, vigencia_min
 
     _insertar(con, "alertas", [{**a, "codigo_ts": ts_de.get(a["servicio"])} for a in alertas])
     con.commit()
-    tablas = ("servicios", "frecuencias", "paradas", "lecturas", "alertas", "conteos_foto")
+    tablas = ("servicios", "frecuencias", "paradas", "programa", "lecturas", "alertas", "conteos_foto")
     resumen = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in tablas}
     con.close()
     resumen["lecturas_obsoletas"] = total["obsoleta"]

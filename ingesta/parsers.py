@@ -7,6 +7,7 @@ import csv
 import hashlib
 import io
 import re
+import unicodedata
 from collections import Counter
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -256,4 +257,46 @@ def parse_paradas(ruta_xlsx):
             "y": float(y),
         })
         conteos["paradas"] += 1
+    return filas, conteos
+
+
+# ---------- programa de operacion por media hora (Anexo 3) ----------
+def parse_programa(rutas_xlsx):
+    """Anexo 3 'Parametros' de cada unidad: salidas programadas por servicio, sentido, tipo de dia y media hora.
+
+    Hay dos versiones del formato ('UNIDAD DE SERVICIO' o 'Unidad de Negocio', con o sin tildes):
+    los encabezados se comparan en mayusculas, sin tildes y con espacios simples.
+    Solo se guardan las medias horas con salidas > 0.
+    """
+    def clave(n):  # 'N° Salidas' -> 'N SALIDAS'
+        return " ".join(unicodedata.normalize("NFKD", str(n)).encode("ascii", "ignore").decode().upper().split())
+
+    conteos, filas = Counter(), []
+    for ruta in rutas_xlsx:
+        wb = openpyxl.load_workbook(ruta, read_only=True, data_only=True)
+        hoja = wb["Parámetros"] if "Parámetros" in wb.sheetnames else wb.worksheets[0]
+        col = None
+        for r in hoja.iter_rows(values_only=True):
+            if col is None:
+                if r and len(r) > 1 and r[0] and clave(r[1] or "") == "CODIGO TS SERVICIO":
+                    col = {clave(n): i for i, n in enumerate(r) if n}
+                continue
+            if not r or r[col["CODIGO TS SERVICIO"]] is None:
+                continue
+            mh, salidas = r[col["MH"]], r[col["N SALIDAS"]]
+            if not isinstance(salidas, (int, float)) or salidas <= 0:
+                conteos["medias_horas_sin_salidas"] += 1
+                continue
+            filas.append({
+                "codigo_ts": normalizar(r[col["CODIGO TS SERVICIO"]]),
+                "sentido": sentido(r[col["SENTIDO"]]),
+                "tipo_dia": str(r[col["TIPO DIA"]]).strip(),
+                "media_hora": mh.strftime("%H:%M") if hasattr(mh, "strftime") else str(mh)[:5],
+                "salidas": int(salidas),
+                "velocidad_kmh": float(r[col["VELOCIDAD (KM/HRA)"]] or 0),
+                "distancia_km": float(r[col["DISTANCIA BASE (KM)"]] or 0),
+            })
+            conteos["medias_horas"] += 1
+        wb.close()
+        conteos["archivos"] += 1
     return filas, conteos

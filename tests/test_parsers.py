@@ -93,3 +93,27 @@ def test_paradas_solo_variante_base_y_con_coordenadas():
     assert conteos["variantes_no_base"] == 1 and conteos["sin_coordenadas"] == 2
     assert len([f for f in filas if (f["codigo_ts"], f["sentido"]) == ("506", "I")]) == 8
     assert all(324000 < f["x"] < 361000 for f in filas)
+
+
+def test_programa_lee_salidas_por_media_hora():
+    filas, conteos = parsers.parse_programa([FIX / "programa.xlsx"])
+    mh = {(f["codigo_ts"], f["sentido"], f["tipo_dia"], f["media_hora"]): f["salidas"] for f in filas}
+    assert mh[("506", "I", "Laboral", "07:00")] == 4 and mh[("506", "I", "Domingo", "07:00")] == 2
+    assert ("506", "I", "Laboral", "03:00") not in mh and conteos["medias_horas_sin_salidas"] > 0
+
+
+def test_programa_acepta_el_formato_antiguo_del_anexo_3(tmp_path):
+    import openpyxl
+    from datetime import time
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Parámetros"
+    for _ in range(6):
+        ws.append(["x"])
+    ws.append(["Unidad de Negocio", "Código TS Servicio", "Código Usuario Servicio", "Sentido", "Tipo día", "N° Periodo",
+               "MH", "Velocidad (Km/hra)", "Distancia Base (Km)", "Distancia Total (POB+POI) (Km)", "N° Salidas"])
+    ws.append([2, 201, 201, "Ret", "Laboral", "3", time(7, 30), 18, 12, 12, 5])
+    wb.save(tmp_path / "a3.xlsx")
+    filas, _ = parsers.parse_programa([tmp_path / "a3.xlsx"])
+    assert filas == [{"codigo_ts": "201", "sentido": "R", "tipo_dia": "Laboral", "media_hora": "07:30", "salidas": 5,
+                      "velocidad_kmh": 18.0, "distancia_km": 12.0}]

@@ -16,7 +16,7 @@ fecha_consulta va en hora de Santiago.
 import json
 import random
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 
 import openpyxl
@@ -192,6 +192,27 @@ def paradas(ruta):
     wb.save(ruta)
 
 
+def programa(ruta):
+    """Anexo 3 'Parametros': salidas por media hora. 506 Ida: 4 salidas por media hora (7,5 min) de 06:00 a 08:30."""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Parámetros"
+    ws.append(["ANEXO-PO N° 3: PARAMETROS DE OPERACIÓN POR SERVICIO SENTIDO"])
+    for fila in (["UNIDAD DE SERVICIO", 9], ["AÑO", "2026-2027"], ["FECHA INICIO", datetime(2026, 11, 14)],
+                 ["FECHA TÉRMINO", datetime(2027, 11, 12)], []):
+        ws.append(fila)
+    ws.append(["UNIDAD DE SERVICIO", "CODIGO TS SERVICIO", "CODIGO USUARIO SERVICIO", "SENTIDO", "TIPO DIA", "MH",
+               "VELOCIDAD (Km/hra)", "DISTANCIA BASE (Km)", "DISTANCIA TOTAL (POB+POI) (Km)", "N° SALIDAS",
+               "CAPACIDAD (plazas)", "AGRUPACIÓN MH", "FAMILIA DE SERVICIOS", "INDICADOR TIEMPO DE ESPERA"])
+    for ts, usu, sen in (("506", "506", "Ida"), ("506", "506", "Ret"), ("899", "B99", "Ida")):
+        for tipo in ("Laboral", "Sábado", "Domingo"):
+            for k in range(48):
+                mh = time(k // 2, 30 * (k % 2))
+                salidas = 4 if tipo == "Laboral" and time(6) <= mh <= time(8, 30) else (2 if time(6) <= mh <= time(22) else 0)
+                ws.append([9, int(ts), usu, sen, tipo, mh, 20.0, 10.2, 10.2, salidas, 90 * salidas, 1, "", "IP"])
+    wb.save(ruta)
+
+
 def main():
     rnd = random.Random(SEMILLA)
     (DESTINO / "raw").mkdir(parents=True, exist_ok=True)
@@ -203,6 +224,7 @@ def main():
     (DESTINO / "catalogo.csv").write_bytes(catalogo().encode("latin-1"))
     frecuencias(rnd, DESTINO / "frecuencias.xlsx")
     paradas(DESTINO / "paradas.xlsx")
+    programa(DESTINO / "programa.xlsx")
     print(f"fixtures en {DESTINO}: {FOTOS} fotos de posiciones, 1 de alertas, catalogo, frecuencias y paradas")
 
 

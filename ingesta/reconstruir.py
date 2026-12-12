@@ -29,6 +29,7 @@ def rutas(fuente):
             "catalogo": FIXTURES / "catalogo.csv",
             "frecuencias": FIXTURES / "frecuencias.xlsx",
             "paradas": FIXTURES / "paradas.xlsx",
+            "programa": [FIXTURES / "programa.xlsx"],
             "raw": FIXTURES / "raw",
         }
     if fuente == "muestra":  # frecuencias y paradas ya limpias, en CSV
@@ -36,6 +37,7 @@ def rutas(fuente):
             "catalogo": MUESTRA / "catalogo.csv",
             "frecuencias": MUESTRA / "frecuencias.csv",
             "paradas": MUESTRA / "paradas.csv",
+            "programa": MUESTRA / "programa.csv",
             "raw": MUESTRA / "raw",
         }
     base = os.environ.get("DTPM_DIR")
@@ -52,6 +54,7 @@ def rutas(fuente):
         "catalogo": ultimo("DECO_VIGENTES_*.csv"),
         "frecuencias": ultimo("*Consolidado-Parametros*.xlsx"),
         "paradas": ultimo("*consolidado_Registro-Paradas*.xlsx"),
+        "programa": sorted(f for f in Path(base).glob("PO vigente/**/*Anexo 3*.xlsx") if not f.name.startswith("~$")),
         "raw": RAIZ / "data" / "raw",
     }
 
@@ -75,9 +78,11 @@ def reconstruir(fuente, ruta_db, ruta_indice, vigencia_min):
     if r["frecuencias"].suffix == ".csv":
         frecuencias, c_frec = leer_csv(r["frecuencias"], {"buses_hora": float, "intervalo_min": float})
         paradas, c_par = leer_csv(r["paradas"], {"orden": int, "x": float, "y": float})
+        programa, _ = leer_csv(r["programa"], {"salidas": int, "velocidad_kmh": float, "distancia_km": float})
     else:
         frecuencias, c_frec = parsers.parse_frecuencias(r["frecuencias"])
         paradas, c_par = parsers.parse_paradas(r["paradas"])
+        programa, _ = parsers.parse_programa(r["programa"])
     fotos, alertas = [], []
     for archivo in sorted(r["raw"].glob("posiciones_*.json*")):
         fotos.append(parsers.parse_posiciones(leer_json(archivo)))
@@ -87,7 +92,7 @@ def reconstruir(fuente, ruta_db, ruta_indice, vigencia_min):
 
     Path(ruta_db).parent.mkdir(parents=True, exist_ok=True)
     Path(ruta_db).unlink(missing_ok=True)
-    resumen = carga.cargar(ruta_db, catalogo, frecuencias, paradas, fotos, alertas, vigencia_min)
+    resumen = carga.cargar(ruta_db, catalogo, frecuencias, paradas, fotos, alertas, vigencia_min, programa)
     resumen["catalogo_filas_corregidas"] = c_cat["filas_corregidas"]
     resumen["catalogo_filas_descartadas"] = c_cat["filas_descartadas"]
     resumen["frecuencias_celdas_no_numericas"] = c_frec["celdas_no_numericas"]
