@@ -15,18 +15,20 @@ def punto_control(con, codigo_ts, sentido):
 
 
 def pasos(lecturas, punto, radio_m=RADIO_M):
-    """lecturas: (bus, fecha_gps iso, x, y). Devuelve [(instante, bus)] ordenado: por cada visita de un bus
-    al radio, el instante de su lectura mas cercana a la parada."""
+    """lecturas: (bus, fecha_gps iso, x, y, velocidad). Devuelve [(instante, bus)] ordenado: por cada visita
+    de un bus al radio, el instante de su lectura mas cercana a la parada. Una visita en que el bus no se
+    movio nunca (estacionado en un terminal) no es un paso."""
     cerca = sorted(
-        (bus, datetime.fromisoformat(f), ((x - punto[0]) ** 2 + (y - punto[1]) ** 2) ** 0.5)
-        for bus, f, x, y in lecturas
+        (bus, datetime.fromisoformat(f), ((x - punto[0]) ** 2 + (y - punto[1]) ** 2) ** 0.5, vel)
+        for bus, f, x, y, vel in lecturas
         if (x - punto[0]) ** 2 + (y - punto[1]) ** 2 <= radio_m ** 2
     )
     resultado, visita = [], []
-    for lec in cerca + [(None, None, None)]:
+    for lec in cerca + [(None, None, None, None)]:
         if visita and (lec[0] != visita[-1][0] or lec[1] - visita[-1][1] > SEPARA_VISITAS):
-            mejor = min(visita, key=lambda v: v[2])
-            resultado.append((mejor[1], mejor[0]))
+            if any(v[3] > 0 for v in visita):
+                mejor = min(visita, key=lambda v: v[2])
+                resultado.append((mejor[1], mejor[0]))
             visita = []
         if lec[0] is not None:
             visita.append(lec)

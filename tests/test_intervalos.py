@@ -15,7 +15,7 @@ def con(tmp_path_factory):
 
 def medir(con, codigo_ts, sentido):
     punto = iv.punto_control(con, codigo_ts, sentido)
-    lecturas = con.execute("SELECT bus, fecha_gps, x, y FROM lecturas WHERE codigo_ts = ? AND sentido = ?",
+    lecturas = con.execute("SELECT bus, fecha_gps, x, y, velocidad FROM lecturas WHERE codigo_ts = ? AND sentido = ?",
                            (codigo_ts, sentido)).fetchall()
     return iv.intervalos(iv.pasos(lecturas, punto))
 
@@ -42,8 +42,14 @@ def test_tolerancia_es_20_por_ciento_inclusive():
 
 def test_un_bus_que_vuelve_es_otra_visita():
     t = lambda m: f"2026-12-03T07:{m:02d}:00"
-    lecturas = [("a", t(0), 0, 0), ("a", t(1), 50, 0), ("b", t(10), 0, 0), ("a", t(40), 0, 0)]
+    lecturas = [("a", t(0), 0, 0, 20), ("a", t(1), 50, 0, 0), ("b", t(10), 0, 0, 15), ("a", t(40), 0, 0, 12)]
     assert [b for _, b in iv.pasos(lecturas, (0, 0))] == ["a", "b", "a"]
+
+
+def test_bus_estacionado_en_el_radio_no_es_un_paso():
+    t = lambda m: f"2026-12-03T01:{m:02d}:00"
+    lecturas = [("parado", t(m), 10, 0, 0.0) for m in range(0, 30, 5)] + [("pasa", t(12), 0, 0, 25.0)]
+    assert [b for _, b in iv.pasos(lecturas, (0, 0))] == ["pasa"]
 
 
 def test_servicio_sin_paradas_no_tiene_punto_de_control(con):
