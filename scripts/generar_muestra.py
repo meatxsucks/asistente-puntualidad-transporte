@@ -67,8 +67,8 @@ def main():
                                   if parsers.parse_alertas({"estado": 1, "registros": [r]})[0][0]["servicio"] in servicios]
             datos["cantidadRegistros"] = len(datos["registros"])
             alertas += len(datos["registros"])
-        with gzip.open(DESTINO / "raw" / f"{archivo.name}.gz", "wt", encoding="utf-8") as f:
-            json.dump(datos, f, ensure_ascii=False)
+        with gzip.GzipFile(DESTINO / "raw" / f"{archivo.name}.gz", "wb", mtime=0) as f:  # sin fecha: mismo byte a byte
+            f.write(json.dumps(datos, ensure_ascii=False).encode("utf-8"))
 
     peso = sum(p.stat().st_size for p in DESTINO.rglob("*") if p.is_file()) / 1e6
     print(f"muestra: {len(catalogo)} rutas, {n_frec} filas de frecuencia, {n_par} paradas, {n_prog} medias horas programadas, "
