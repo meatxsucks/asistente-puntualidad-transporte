@@ -4,7 +4,8 @@ para que `python -m ingesta.reconstruir --fuente muestra` funcione sin credencia
 Uso, desde la raiz y con DTPM_DIR definido: python scripts/generar_muestra.py
 
 - catalogo.csv: copia del DECO_VIGENTES mas reciente.
-- frecuencias.csv y paradas.csv: las filas ya limpias por los parsers (el DTPM las publica en xlsx de 15 y 80 MB).
+- frecuencias.csv, paradas.csv y programa.csv: las filas ya limpias por los parsers (el DTPM las publica en xlsx;
+  el programa por media hora sale del Anexo 3 de cada unidad).
 - raw/*.json.gz: fotos de data/raw/ con solo buses de servicios del catalogo que transmitieron en el
   ultimo dia, y alertas de esos servicios. Las patentes ya vienen con hash desde el colector (D-05).
 """
@@ -51,6 +52,7 @@ def main():
 
     n_frec = escribir_csv(parsers.parse_frecuencias(origen["frecuencias"])[0], DESTINO / "frecuencias.csv")
     n_par = escribir_csv(parsers.parse_paradas(origen["paradas"])[0], DESTINO / "paradas.csv")
+    n_prog = escribir_csv(parsers.parse_programa(origen["programa"])[0], DESTINO / "programa.csv")
     for viejo in DESTINO.glob("*.xlsx"):
         viejo.unlink()
 
@@ -69,7 +71,7 @@ def main():
             json.dump(datos, f, ensure_ascii=False)
 
     peso = sum(p.stat().st_size for p in DESTINO.rglob("*") if p.is_file()) / 1e6
-    print(f"muestra: {len(catalogo)} rutas, {n_frec} filas de frecuencia, {n_par} paradas, "
+    print(f"muestra: {len(catalogo)} rutas, {n_frec} filas de frecuencia, {n_par} paradas, {n_prog} medias horas programadas, "
           f"{buses} buses-foto, {alertas} alertas; {peso:.1f} MB en {DESTINO.relative_to(RAIZ)}")
 
 
