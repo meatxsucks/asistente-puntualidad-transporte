@@ -6,7 +6,7 @@ Toma las posiciones GPS del DTPM, mide el intervalo entre buses cuando pasan por
 
 Proyecto final (Gate 3) de la Especialización en IA Generativa (Accenture/Skillnest), perfil Data / DevOps junior. Período: del 2 al 18 de diciembre de 2026 (39 h).
 
-> **Estado:** Fases 0 y 1 listas: diseño, ingesta, SQLite y reconstrucción. Fase 2 en curso: colector listo y probado contra la API real. El indicador, la API, Docker y la defensa vienen en las fases 3 a 7 (ver `docs/ficha_diseno_funcional.md`).
+> **Estado:** Fases 0 a 4 listas: diseño, ingesta, colector probado contra la API real, indicador de cumplimiento y API con sus 5 capas. Observabilidad, Docker y la defensa vienen en las fases 5 a 7 (ver `docs/ficha_diseno_funcional.md`).
 
 ## Cómo funciona
 
@@ -59,6 +59,38 @@ Guarda en `data/raw/` una foto de posiciones y otra de alertas por minuto, que e
 
 Para explorar la API a mano está `probar_dtpm.ipynb`. Usa autenticación HTTP Basic, respeta 60 s entre consultas y enmascara las patentes. Queda fuera de git porque sus salidas traen datos reales.
 
+## Levantar la API
+
+```bash
+uvicorn servicio.main:app --port 8000     # documentación interactiva en http://localhost:8000/docs
+```
+
+| Ruta | Qué hace |
+|---|---|
+| `GET /salud` | `{"estado": "ok", "base": "lista"}`, o `"sin construir"` si falta `data/puntualidad.db` |
+| `POST /consultas` | Pregunta en texto libre → `{respuesta, fuentes, trace_id}` |
+| `GET /servicios/{codigo}/cumplimiento?franja=PMA` | Cumplimiento por sentido; "datos insuficientes" con menos de 3 intervalos |
+| `GET /servicios/{codigo}/alertas` | Alertas de la última foto, agrupadas por tipo y sin patentes |
+
+```bash
+curl -s -X POST localhost:8000/consultas -H 'Content-Type: application/json' \
+  -d '{"pregunta": "¿Cuál es el cumplimiento del 506 de ida en la punta mañana?"}'
+```
+
+Cada pregunta pasa por 5 capas, un módulo por capa en `servicio/`:
+1. **Filtro de entrada** (`filtro.py`): rechaza inyecciones con "No puedo atender esa solicitud.".
+2. **Interpretador** (`interpretador.py`): saca servicio, sentido, franja y métrica, validados con Pydantic.
+3. **Recuperación** (`recuperacion.py`): palabras clave sobre `corpus/`.
+4. **Agente** (`agente.py`): llama a las herramientas de `analisis/` y redacta solo con sus datos.
+5. **Comprobación de salida** (`comprobacion.py`): si una cifra no está en los datos, responde "No encuentro esa informacion".
+
+Los errores tienen la forma `{"codigo", "mensaje"}`:
+- 404 idéntico para cualquier servicio inexistente;
+- 503 `fuente_no_disponible` sin base;
+- 503 `modelo_no_disponible` con `MODELO=real` sin modelo disponible, sin caer al simulado.
+
+Todos los casos (10 válidos, 10 inyecciones y 10 inválidos) están en `casos.py`.
+
 ## Pruebas y verificadores
 
 ```bash
@@ -85,8 +117,11 @@ Se copian de `.env.example` a `.env`, que nunca se commitea.
 
 ```
 ingesta/            colector, parsers, normalización de códigos, UTM, carga a SQLite, índice y reconstrucción
+analisis/           pasos por punto de control, intervalos, cumplimiento y herramientas del agente
+servicio/           API FastAPI: main, errores, datos y las 5 capas de una consulta
 corpus/             notas que la recuperación cita (archivo#sección)
-scripts/            generar_fixtures.py, generar_diagramas.py
+scripts/            generar_fixtures.py, generar_muestra.py, generar_diagramas.py
+casos.py            casos de la API: 10 válidos, 10 inyecciones y 10 inválidos
 tests/              pruebas; tests/fixtures/ son los datos sintéticos
 docs/               ficha, revisión de alcance, arquitectura (diagramas .dot y .png) y decisiones
 verificar_ficha.py  verificador de la ficha de diseño
