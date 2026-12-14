@@ -73,7 +73,8 @@ Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus c
   - Cada intervalo se compara con 30 / salidas de la media hora en que el bus salió del terminal. Esa media hora es el paso por el punto de control menos el tiempo de viaje hasta la parada central (mitad de la distancia base dividida por la velocidad programada de esa media hora).
   - `programado_min` en la respuesta es el promedio de los programados de los intervalos evaluados. Los intervalos de medias horas sin salidas programadas no se evalúan.
   - El tipo de día sale de la fecha. Los feriados cuentan como laborales (LIM).
-  - `?franja=` queda como atajo a un rango de medias horas.
+  - `?franja=` usa las franjas oficiales. Los Anexo 3 en formato antiguo (U2 a U5) traen en `N° Periodo` el nombre de la franja de cada media hora, y en los 290 servicio-sentido que lo traen los límites son idénticos (por ejemplo, PMA de 06:30 a 07:59). La tabla está en `analisis/herramientas.py` (`FRANJAS`) y en `corpus/metodo.md`.
+  - Las respuestas se refieren al último día con lecturas cargadas, no a "hoy".
 - **Diagrama:** 03 Componentes (herramienta `consultar_cumplimiento`).
 
 ## D-05 Patentes con hash
