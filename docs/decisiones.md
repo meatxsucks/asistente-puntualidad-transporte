@@ -67,7 +67,13 @@ Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus c
 - **Consecuencias y costo:**
   - El promedio escondería el amontonamiento (dos buses juntos y luego un hueco); el porcentaje lo castiga.
   - No es la puntualidad oficial del DTPM (LIM).
-  - ❓ Los límites horarios de cada franja (PMA, PMD, etc.) no están en la hoja `Frec`: se confirman en la Fase 1 antes de asignar intervalos a franjas.
+- **Revisión (2026-12-12): el programado sale del Anexo 3, por media hora.**
+  - La hoja `Frec` nombra las franjas pero no trae sus horas. El instructivo del DTPM (Rex 2408/2022) dice que cada período es una agrupación de medias horas que puede variar por servicio.
+  - El Anexo 3 del PO de cada unidad (U2 a U19) trae las salidas programadas por servicio, sentido, tipo de día y media hora. Cubre los 435 servicios del catálogo y viene en dos versiones de formato.
+  - Cada intervalo se compara con 30 / salidas de la media hora en que el bus salió del terminal. Esa media hora es el paso por el punto de control menos el tiempo de viaje hasta la parada central (mitad de la distancia base dividida por la velocidad programada de esa media hora).
+  - `programado_min` en la respuesta es el promedio de los programados de los intervalos evaluados. Los intervalos de medias horas sin salidas programadas no se evalúan.
+  - El tipo de día sale de la fecha. Los feriados cuentan como laborales (LIM).
+  - `?franja=` queda como atajo a un rango de medias horas.
 - **Diagrama:** 03 Componentes (herramienta `consultar_cumplimiento`).
 
 ## D-05 Patentes con hash
