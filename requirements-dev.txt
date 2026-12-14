@@ -2,3 +2,4 @@
 pytest
 ipykernel
 nbclient
+httpx2
