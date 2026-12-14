@@ -3,8 +3,8 @@
     uvicorn servicio.main:app --port 8000
 """
 import os
+import time
 import uuid
-from contextvars import ContextVar
 from typing import Annotated
 
 from fastapi import FastAPI, Path, Query, Request
@@ -14,18 +14,22 @@ from servicio import consulta, datos
 from servicio.errores import ErrorServicio, registrar
 from servicio.esquemas import Consulta, Respuesta
 from servicio.interpretador import SimuladoModelo
+from servicio.observabilidad import evento, trace_id
 
 app = FastAPI(title="Asistente de puntualidad del transporte", version="0.4.0",
               description="Cumplimiento de la frecuencia programada de los buses de Santiago (DTPM).")
 registrar(app)
-trace_id = ContextVar("trace_id", default="-")
 
 
 @app.middleware("http")
 async def con_trace_id(request: Request, siguiente):
     trace_id.set(uuid.uuid4().hex[:16])
+    inicio = time.perf_counter()
     respuesta = await siguiente(request)
     respuesta.headers["X-Trace-Id"] = trace_id.get()
+    ruta = request.scope.get("route")
+    evento("peticion", metodo=request.method, ruta=getattr(ruta, "path", "no_encontrada"),
+           estado=respuesta.status_code, latencia_ms=round((time.perf_counter() - inicio) * 1000, 1))
     return respuesta
 
 
