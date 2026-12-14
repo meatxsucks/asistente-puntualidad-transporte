@@ -62,6 +62,16 @@ def dia_de_datos(con):
     return date.fromisoformat(fila[0][:10]) if fila and fila[0] else None
 
 
+def recortar_a_datos(con, desde, hasta):
+    """El rango informado es el que tiene lecturas: si los datos cubren 16:20-17:19, PTA1 se informa 16:30-17:19."""
+    primera, ultima = con.execute("SELECT MIN(fecha_gps), MAX(fecha_gps) FROM lecturas").fetchone()
+    if not primera:
+        return desde, hasta
+    nuevo_desde = max(desde, datetime.fromisoformat(primera).replace(second=0))
+    nuevo_hasta = min(hasta, datetime.fromisoformat(ultima))
+    return (nuevo_desde, nuevo_hasta) if nuevo_desde < nuevo_hasta else (desde, hasta)
+
+
 def consultar_cumplimiento(con, codigo, franja=None, dia=None):
     servicio = resolver_servicio(con, codigo)
     if servicio is None:
@@ -71,6 +81,7 @@ def consultar_cumplimiento(con, codigo, franja=None, dia=None):
         desde, hasta = rango_franja(franja, dia)
     else:
         desde, hasta = datetime.combine(dia, time()), datetime.combine(dia, time(23, 59, 59))
+    desde, hasta = recortar_a_datos(con, desde, hasta)
     return {
         "servicio": servicio[1], "codigo_ts": servicio[0], "dia": dia.isoformat(), "franja": franja,
         "desde": desde.isoformat(timespec="minutes"), "hasta": hasta.isoformat(timespec="minutes"),

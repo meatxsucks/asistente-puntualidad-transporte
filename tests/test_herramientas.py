@@ -17,7 +17,8 @@ def con(tmp_path_factory):
 
 def test_cumplimiento_del_506_en_pma(con):
     r = h.consultar_cumplimiento(con, "506", "PMA")
-    assert r["dia"] == "2026-12-03" and r["desde"] == "2026-12-03T06:30" and r["hasta"] == "2026-12-03T07:59"
+    # PMA es 06:30-07:59, pero los datos de prueba empiezan a las 06:59: se informa solo lo que tiene lecturas
+    assert r["dia"] == "2026-12-03" and r["desde"] == "2026-12-03T06:59" and r["hasta"] == "2026-12-03T07:59"
     assert r["sentidos"]["I"]["porcentaje"] == 66.7  # CA-04: el mismo valor que la prueba a mano
     assert r["sentidos"]["R"]["estado"] == "datos_insuficientes" and "porcentaje" not in r["sentidos"]["R"]  # CA-06
 
