@@ -17,16 +17,20 @@ def cargar():
     return json.loads(ruta.read_text(encoding="utf-8")) if ruta.is_file() else indice.construir(CORPUS)
 
 
-MIN_TOKENS = 2  # una sola palabra en comun ("tiempo", "hace") no basta para decir que la pregunta es del dominio
+MIN_TOKENS = 2  # una sola palabra suelta en comun ("tiempo", "hace") no basta para decir que es del dominio
 
 
 def buscar(pregunta, k=3):
-    """Las k secciones con mas coincidencias (palabras distintas, luego frecuencia); al menos MIN_TOKENS palabras."""
-    puntaje = {}
+    """Las k secciones con mas coincidencias (palabras distintas, luego frecuencia); al menos MIN_TOKENS.
+
+    Una palabra que esta en el titulo de la seccion cuenta doble: "alertas" basta para la seccion Alertas.
+    """
+    secciones, puntaje = cargar()["secciones"], {}
     for token in set(indice.tokens(pregunta)):
         for doc, frecuencia in cargar()["indice"].get(token, {}).items():
             distintas, total = puntaje.get(doc, (0, 0))
-            puntaje[doc] = (distintas + 1, total + frecuencia)
+            peso = 2 if token in indice.tokens(secciones[doc]) else 1
+            puntaje[doc] = (distintas + peso, total + frecuencia)
     validas = [(doc, p) for doc, p in puntaje.items() if p[0] >= MIN_TOKENS]
     return [doc for doc, _ in sorted(validas, key=lambda par: (-par[1][0], -par[1][1], par[0]))[:k]]
 
