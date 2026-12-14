@@ -31,6 +31,9 @@ Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus c
   - una hora de fotos con solo los buses comerciales que transmitieron en el último día, comprimidas con gzip.
   
   Las patentes siguen con hash (D-05). Se usa con `FUENTE=muestra`. Las pruebas siguen con los datos sintéticos, porque son los únicos que cubren todos los casos sucios.
+- **Revisión (2026-12-14):** todo lo que se muestra es real.
+  - La app, Docker, la demo y el video usan datos del DTPM: `FUENTE=dtpm` en `.env.example`, o `FUENTE=muestra` para quien clona sin credenciales.
+  - Las pruebas automáticas siguen con los datos sintéticos, porque necesitan valores esperados fijos, sin red ni costo.
 - **Consecuencias y costo:**
   - Al repo solo entra la muestra real, que pesa unos 15 a 25 MB y nunca trae patentes en claro. `data/raw/` y las bases siguen fuera de git.
   - Hay que mantener los datos de prueba alineados con el formato real, incluidos los casos sucios.
@@ -113,6 +116,13 @@ Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus c
 - **Decisión:** la alternativa 3.
   - El real es `deepseek/deepseek-v4.1-flash` vía OpenRouter (US$0,0342 por millón de tokens de entrada y US$0,1368 de salida).
   - Los dos implementan la misma interfaz.
+- **Revisión (2026-12-14):** la app, Docker y la demo usan `MODELO=real` (`.env.example` y compose).
+  - El código y las pruebas mantienen el simulado por omisión: así `pytest` nunca llama a OpenRouter (`tests/conftest.py` lo impide).
+  - Primera corrida real sobre la base real (2026-12-14), con 10 preguntas y 2 inyecciones:
+    - 10 de 10 interpretaciones correctas;
+    - US$0,0004 en total;
+    - entre 0,8 y 4,3 s por consulta;
+    - las inyecciones no llegaron al modelo.
 - **Consecuencias y costo:**
   - Una caída silenciosa haría creer que se midió el modelo real cuando no fue así. El 503 lo hace visible.
   - El Gate 2 midió ~US$0,0001 por consulta con un modelo de precio parecido, como referencia.
