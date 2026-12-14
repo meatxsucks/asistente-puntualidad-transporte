@@ -6,7 +6,7 @@ Toma las posiciones GPS del DTPM, mide el intervalo entre buses cuando pasan por
 
 Proyecto final (Gate 3) de la Especialización en IA Generativa (Accenture/Skillnest), perfil Data / DevOps junior. Período: del 2 al 18 de diciembre de 2026 (39 h).
 
-> **Estado:** Fases 0 a 4 listas: diseño, ingesta, colector probado contra la API real, indicador de cumplimiento y API con sus 5 capas. Observabilidad, Docker y la defensa vienen en las fases 5 a 7 (ver `docs/ficha_diseno_funcional.md`).
+> **Estado:** Fases 0 a 5 listas: diseño, ingesta, colector probado contra la API real, indicador de cumplimiento, API con sus 5 capas, logs JSON por capa, modelo real opcional y medición de la recuperación. Docker y la defensa vienen en las fases 6 y 7 (ver `docs/ficha_diseno_funcional.md`).
 
 ## Cómo funciona
 
@@ -91,12 +91,25 @@ Los errores tienen la forma `{"codigo", "mensaje"}`:
 
 Todos los casos (10 válidos, 10 inyecciones y 10 inválidos) están en `casos.py`.
 
+**Modelo.** Por omisión el interpretador es `SimuladoModelo`: determinista, sin red y gratis.
+
+Con `MODELO=real` y `OPENROUTER_API_KEY` usa DeepSeek (`deepseek/deepseek-v4.1-flash`) vía OpenRouter. El prompt está en `prompts/interpretador.md` y se versiona por su huella `sha256[:12]`, que muestra `/salud`. Si falta la clave o OpenRouter falla, responde 503: nunca cae al simulado.
+
+**Logs.** Cada petición deja una línea JSON por capa con el mismo `trace_id`, que también va en la cabecera `X-Trace-Id`. Cada línea lleva:
+- latencia;
+- largos y conteos;
+- códigos de servicio;
+- tokens y costo en USD del modelo real.
+
+Nunca lleva el texto de la pregunta ni patentes.
+
 ## Pruebas y verificadores
 
 ```bash
 python -m pytest -q             # todo, en menos de 1 s y sin red
 python verificar_ficha.py       # formato de la ficha y de la revisión de alcance
 python scripts/generar_diagramas.py   # regenera los PNG de docs/arquitectura/ (Graphviz)
+python scripts/evaluar_recuperacion.py   # precision@k y recall@k sobre 15 preguntas etiquetadas
 ```
 
 ## Variables de entorno
