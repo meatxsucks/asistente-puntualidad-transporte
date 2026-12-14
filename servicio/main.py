@@ -2,17 +2,38 @@
 
     uvicorn servicio.main:app --port 8000
 """
+import os
+import uuid
+from contextvars import ContextVar
 from typing import Annotated
 
-from fastapi import FastAPI, Path, Query
+from fastapi import FastAPI, Path, Query, Request
 
 from analisis import herramientas as h
-from servicio import datos
+from servicio import consulta, datos
 from servicio.errores import ErrorServicio, registrar
+from servicio.esquemas import Consulta, Respuesta
+from servicio.interpretador import SimuladoModelo
 
 app = FastAPI(title="Asistente de puntualidad del transporte", version="0.4.0",
               description="Cumplimiento de la frecuencia programada de los buses de Santiago (DTPM).")
 registrar(app)
+trace_id = ContextVar("trace_id", default="-")
+
+
+@app.middleware("http")
+async def con_trace_id(request: Request, siguiente):
+    trace_id.set(uuid.uuid4().hex[:16])
+    respuesta = await siguiente(request)
+    respuesta.headers["X-Trace-Id"] = trace_id.get()
+    return respuesta
+
+
+def modelo():
+    """MODELO=simulado (por omision) o real. Sin el real disponible: 503, nunca se cae al simulado (D-07)."""
+    if os.environ.get("MODELO", "simulado") == "simulado":
+        return SimuladoModelo()
+    raise ErrorServicio(503, "modelo_no_disponible", "El modelo real no esta disponible.")
 
 Codigo = Annotated[str, Path(pattern=r"^[A-Za-z0-9]{1,10}$", description="Codigo de usuario (506, B03) o TS.",
                              examples=["506"])]
@@ -43,3 +64,8 @@ def cumplimiento(codigo: Codigo, franja: Annotated[str | None, Query(max_length=
 def alertas(codigo: Codigo):
     with datos.conectar() as con:
         return _o_404(h.listar_alertas(con, codigo))
+
+
+@app.post("/consultas", response_model=Respuesta, tags=["consultas"])
+def consultar(entrada: Consulta):
+    return Respuesta(**consulta.responder(entrada.pregunta, modelo()), trace_id=trace_id.get())
