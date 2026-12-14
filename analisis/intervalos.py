@@ -36,16 +36,54 @@ def pasos(lecturas, punto, radio_m=RADIO_M):
 
 
 def intervalos(pasos_ordenados):
-    """Minutos entre pasos consecutivos de buses distintos."""
-    return [round((b[0] - a[0]).total_seconds() / 60, 2)
+    """[(instante del segundo paso, minutos)] entre pasos consecutivos de buses distintos."""
+    return [(b[0], round((b[0] - a[0]).total_seconds() / 60, 2))
             for a, b in zip(pasos_ordenados, pasos_ordenados[1:]) if a[1] != b[1]]
 
 
-def cumplimiento(intervalos_min, programado_min, tolerancia=TOLERANCIA):
-    """% de intervalos con |i - programado| <= tolerancia * programado; con menos de 3, datos insuficientes."""
-    n = len(intervalos_min)
+def cumplimiento(pares, tolerancia=TOLERANCIA):
+    """pares: [(intervalo_min, programado_min)]. % con |i - p| <= tolerancia * p; con menos de 3, datos insuficientes."""
+    n = len(pares)
     if n < MIN_INTERVALOS:
         return {"estado": "datos_insuficientes", "intervalos": n}
-    cumplen = sum(abs(i - programado_min) <= tolerancia * programado_min for i in intervalos_min)
+    cumplen = sum(abs(i - p) <= tolerancia * p for i, p in pares)
     return {"estado": "ok", "intervalos": n, "cumplen": cumplen, "porcentaje": round(100 * cumplen / n, 1),
-            "programado_min": programado_min}
+            "programado_min": round(sum(p for _, p in pares) / n, 1)}
+
+
+def tipo_dia(instante):
+    """Laboral, Sabado o Domingo. shortcut: los feriados cuentan como laborales; agregar calendario si se miden feriados."""
+    return {5: "Sábado", 6: "Domingo"}.get(instante.weekday(), "Laboral")
+
+
+def media_hora(instante):
+    return f"{instante.hour:02d}:{30 * (instante.minute // 30):02d}"
+
+
+def programado(con, codigo_ts, sentido, paso):
+    """Intervalo programado (min) para un paso por el punto de control: 30 / salidas de la media hora en que el bus
+    salio del terminal (paso - tiempo hasta la parada central, a la velocidad programada). None si no hay salidas."""
+    sql = ("SELECT salidas, velocidad_kmh, distancia_km FROM programa "
+           "WHERE codigo_ts = ? AND sentido = ? AND tipo_dia = ? AND media_hora = ?")
+    fila = con.execute(sql, (codigo_ts, sentido, tipo_dia(paso), media_hora(paso))).fetchone()
+    if fila and fila[1] > 0:
+        salida = paso - timedelta(hours=fila[2] / 2 / fila[1])
+        fila = con.execute(sql, (codigo_ts, sentido, tipo_dia(salida), media_hora(salida))).fetchone()
+    return round(30 / fila[0], 2) if fila else None
+
+
+def medir(con, codigo_ts, sentido, desde, hasta):
+    """Cumplimiento de un servicio-sentido entre dos instantes (datetime, hora de Santiago)."""
+    punto = punto_control(con, codigo_ts, sentido)
+    if punto is None:
+        return {"estado": "sin_punto_control"}
+    lecturas = con.execute(
+        "SELECT bus, fecha_gps, x, y, velocidad FROM lecturas "
+        "WHERE codigo_ts = ? AND sentido = ? AND fecha_gps BETWEEN ? AND ?",
+        (codigo_ts, sentido, desde.isoformat(), hasta.isoformat())).fetchall()
+    pares = []
+    for instante, minutos in intervalos(pasos(lecturas, punto)):
+        p = programado(con, codigo_ts, sentido, instante)
+        if p:
+            pares.append((minutos, p))
+    return cumplimiento(pares)
