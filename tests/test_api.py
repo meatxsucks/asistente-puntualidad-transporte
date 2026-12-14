@@ -15,7 +15,8 @@ def cliente(tmp_path_factory):
 
 
 def test_salud(cliente):
-    assert cliente.get("/salud").json() == {"estado": "ok", "base": "lista"}
+    cuerpo = cliente.get("/salud").json()
+    assert cuerpo["estado"] == "ok" and cuerpo["base"] == "lista" and len(cuerpo["prompt"]) == 12
 
 
 def test_cumplimiento_506_pma(cliente):  # CA-04

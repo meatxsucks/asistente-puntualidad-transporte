@@ -54,7 +54,8 @@ def test_comprobacion_unitaria():
     assert not comprobacion.cifras_respaldadas("son 3", None)
 
 
-def test_modelo_real_sin_implementar_da_503_sin_caer_al_simulado(cliente, monkeypatch):  # D-07
+def test_modelo_real_sin_clave_da_503_sin_caer_al_simulado(cliente, monkeypatch):  # D-07
     monkeypatch.setenv("MODELO", "real")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     r = cliente.post("/consultas", json=VALIDOS[0]["json"])
     assert r.status_code == 503 and r.json()["codigo"] == "modelo_no_disponible"

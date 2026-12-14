@@ -13,12 +13,15 @@ from analisis import herramientas as h
 from servicio import consulta, datos
 from servicio.errores import ErrorServicio, registrar
 from servicio.esquemas import Consulta, Respuesta
+from ingesta.colector import cargar_env
 from servicio.interpretador import SimuladoModelo
+from servicio.modelo_real import HUELLA_PROMPT, RealModelo
 from servicio.observabilidad import evento, trace_id
 
 app = FastAPI(title="Asistente de puntualidad del transporte", version="0.4.0",
               description="Cumplimiento de la frecuencia programada de los buses de Santiago (DTPM).")
 registrar(app)
+cargar_env(datos.RAIZ / ".env")  # sin mostrar nada; no pisa variables ya definidas
 
 
 @app.middleware("http")
@@ -34,10 +37,13 @@ async def con_trace_id(request: Request, siguiente):
 
 
 def modelo():
-    """MODELO=simulado (por omision) o real. Sin el real disponible: 503, nunca se cae al simulado (D-07)."""
+    """MODELO=simulado (por omision) o real. Sin clave del real: 503, nunca se cae al simulado (D-07)."""
     if os.environ.get("MODELO", "simulado") == "simulado":
         return SimuladoModelo()
-    raise ErrorServicio(503, "modelo_no_disponible", "El modelo real no esta disponible.")
+    clave = os.environ.get("OPENROUTER_API_KEY")
+    if not clave:
+        raise ErrorServicio(503, "modelo_no_disponible", "El modelo real no esta disponible.")
+    return RealModelo(clave)
 
 Codigo = Annotated[str, Path(pattern=r"^[A-Za-z0-9]{1,10}$", description="Codigo de usuario (506, B03) o TS.",
                              examples=["506"])]
@@ -52,7 +58,10 @@ def _o_404(resultado):
 
 @app.get("/salud", tags=["sistema"])
 def salud():
-    return {"estado": "ok", "base": "lista" if datos.ruta_db().is_file() else "sin construir"}
+    real = os.environ.get("MODELO", "simulado") == "real"
+    return {"estado": "ok", "base": "lista" if datos.ruta_db().is_file() else "sin construir",
+            "modelo": ("real" if os.environ.get("OPENROUTER_API_KEY") else "real sin clave") if real else "simulado",
+            "prompt": HUELLA_PROMPT}
 
 
 @app.get("/servicios/{codigo}/cumplimiento", tags=["servicios"])
