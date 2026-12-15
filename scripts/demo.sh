@@ -37,4 +37,4 @@ paso "Franja desconocida (422)" "curl -s '$API/servicios/506/cumplimiento?franja
 paso "Logs por capa con trace_id, sin el texto de la pregunta" "docker compose logs api --no-log-prefix | grep '^{' | tail -6 | jq -c ."
 
 # 4. Verificación del stack completo y cierre
-paso "Verificación del stack (STK-1 a STK-7)" "python verificar_stack.py"
+paso "Verificación del stack (STK-1 a STK-7)" "python scripts/verificar_stack.py"

@@ -2,8 +2,8 @@
 
 - Fecha: 2026-12-14.
 - Pruebas automáticas: 125, todas pasan (`python -m pytest -q`).
-- Pruebas del stack: 7 de 7 (`python verificar_stack.py`).
-- Casos de la API: 30 en `casos.py` (10 válidos, 10 inyecciones y 10 inválidos), ejecutados en `tests/test_consultas.py`.
+- Pruebas del stack: 7 de 7 (`python scripts/verificar_stack.py`).
+- Casos de la API: 30 en `tests/casos.py` (10 válidos, 10 inyecciones y 10 inválidos), ejecutados en `tests/test_consultas.py`.
 
 ## Criterios de aceptación
 

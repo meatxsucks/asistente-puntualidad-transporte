@@ -4,8 +4,8 @@ Servicio que mide si los buses de Santiago cumplen la frecuencia programada y re
 
 | Pieza | Valor |
 |---|---|
-| API | FastAPI (`servicio/main.py`), 5 capas por consulta |
-| Interfaz | FastAPI con una página HTML (`interfaz/main.py`) |
+| API | FastAPI (`src/servicio/main.py`), 5 capas por consulta |
+| Interfaz | FastAPI con una página HTML (`src/interfaz/main.py`) |
 | Datos | SQLite (`data/puntualidad.db`), desde la API y los archivos del DTPM |
 | Recuperación | Índice invertido por palabras clave sobre `corpus/` |
 | Modelo real | DeepSeek `deepseek/deepseek-v4.1-flash`, vía OpenRouter |
@@ -33,7 +33,7 @@ cp .env.example .env
 
 ```bash
 python -m pytest -q
-python verificar_ficha.py
+python scripts/verificar_ficha.py
 ```
 
 - `pytest` usa datos sintéticos y el modelo simulado.
@@ -85,11 +85,11 @@ python scripts/evaluar_recuperacion.py
 
 ```bash
 docker compose up -d --build --wait
-python verificar_stack.py
+python scripts/verificar_stack.py
 ```
 
 - Monta `./data`: usa `data/puntualidad.db` si existe; si no, la construye desde `data/muestra/`.
-- `verificar_stack.py` levanta el stack, comprueba STK-1 a STK-7 y lo apaga.
+- `scripts/verificar_stack.py` levanta el stack, comprueba STK-1 a STK-7 y lo apaga.
 
 ## Paso 6: interfaz (OpenRouter solo al usar el chat)
 

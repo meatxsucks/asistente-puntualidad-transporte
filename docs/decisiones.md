@@ -48,7 +48,7 @@ Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus c
   3. Proyectar cada lectura sobre el trazado y comparar distancias recorridas.
 - **Decisión:** la alternativa 2.
   - El punto de control es la parada de `Orden Circ.` central de la variante base (lejos de los terminales, donde los buses esperan).
-  - Su coordenada sale de `x` e `y` (UTM 19S). Las lecturas GPS se pasan de lat/lon a UTM (`ingesta/geo.py`, sin dependencias), así las distancias quedan en metros.
+  - Su coordenada sale de `x` e `y` (UTM 19S). Las lecturas GPS se pasan de lat/lon a UTM (`src/ingesta/geo.py`, sin dependencias), así las distancias quedan en metros.
   - Un bus pasa cuando alguna de sus lecturas vigentes cae dentro del radio (150 m por omisión). El instante de paso es la lectura más cercana a la parada.
   - El intervalo es la diferencia entre pasos consecutivos de distintos buses.
 - **Consecuencias y costo:**
