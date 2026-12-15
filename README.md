@@ -11,7 +11,11 @@ Proyecto final (Gate 3) de la Especialización en IA Generativa (Accenture/Skill
 
 > **Estado:** Fases 0 a 7: datos, colector, indicador, API con 5 capas, modelo real, Docker con interfaz web, documentación de entrega y video. Pendiente: informe de un día laboral completo.
 
-**Video de presentación (8:56):** [youtu.be/0_l_-4WwGR0](https://youtu.be/0_l_-4WwGR0). Recorre el README, la interfaz, la demo por API con el modelo real, los casos de borde y las fallas documentadas.
+## Video de presentación
+
+[![Video de presentación en YouTube (8:56)](docs/video_portada.png)](https://youtu.be/0_l_-4WwGR0)
+
+**[Ver en YouTube (8:56)](https://youtu.be/0_l_-4WwGR0)**. Recorre el README, la interfaz, la demo por API con el modelo real, los casos de borde y las fallas documentadas.
 
 ## Documentación
 
