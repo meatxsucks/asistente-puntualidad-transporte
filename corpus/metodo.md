@@ -25,6 +25,7 @@
 
 ## Franjas horarias
 - Las franjas agrupan medias horas y son las mismas para todos los servicios, según el Anexo 3 del programa de operación.
+- Puntas del día laboral: PMA (punta mañana) de 06:30 a 07:59, PMD (mediodía) de 12:30 a 13:59 y PTA1 (punta tarde) de 16:30 a 18:29.
 - Los feriados se clasifican como día laboral.
 - El sábado y el domingo tienen franjas propias, por ejemplo PMA SAB de 06:30 a 08:59 y MAÑ DOM de 07:30 a 12:59.
 
