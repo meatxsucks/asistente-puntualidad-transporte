@@ -9,7 +9,9 @@ Mide si los buses de Santiago cumplen la **frecuencia programada** y responde pr
 
 Proyecto final (Gate 3) de la Especialización en IA Generativa (Accenture/Skillnest), perfil Data / DevOps. Período: del 2 al 18 de diciembre de 2026 (39 h).
 
-> **Estado:** Fases 0 a 7: datos, colector, indicador, API con 5 capas, modelo real, Docker con interfaz web, y documentación de entrega. Pendiente: informe de un día laboral completo y video.
+> **Estado:** Fases 0 a 7: datos, colector, indicador, API con 5 capas, modelo real, Docker con interfaz web, documentación de entrega y video. Pendiente: informe de un día laboral completo.
+
+**Video de presentación (8:56):** [youtu.be/0_l_-4WwGR0](https://youtu.be/0_l_-4WwGR0). Recorre el README, la interfaz, la demo por API con el modelo real, los casos de borde y las fallas documentadas.
 
 ## Documentación
 
@@ -113,6 +115,21 @@ El modelo se eligió en el Gate 1 del programa: la misma pregunta enviada a tres
 - **Costo de la elección: la latencia.** Fue el más lento de los tres en esa prueba.
 - **Rol en este proyecto:** el modelo solo interpreta la pregunta (servicio, sentido, franja y métrica) y entrega un JSON que valida Pydantic; las cifras salen de la base. Sobre la base real: 10 de 10 interpretaciones correctas, US$0,0004 por las 10 preguntas y de 0,8 a 4,3 s por pregunta (`docs/gate3_ejecucion.md`).
 - **Alternativa:** MiniMax, si la latencia llega a pesar más que el costo.
+
+### Por qué OpenRouter
+
+OpenRouter es el intermediario entre la API y DeepSeek: un solo endpoint (`https://openrouter.ai/api/v1/chat/completions`) para los modelos de su catálogo.
+
+| Aspecto | Cómo queda en este proyecto |
+|---|---|
+| Cambio de modelo | Una constante: `MODELO` en `src/servicio/modelo_real.py`. Gemini y DeepSeek se cotizaron en OpenRouter en el Gate 1 |
+| Cliente | `urllib` de la librería estándar, formato de chat compatible con OpenAI; `requirements.txt` queda sin SDK de proveedor |
+| Claves | Una sola variable, `OPENROUTER_API_KEY`, en `.env` |
+| Costo por consulta | La respuesta trae `usage.prompt_tokens` y `usage.completion_tokens`; el log de la capa `modelo` registra tokens y costo en USD |
+| Pruebas | `OPENROUTER_URL` redirige el cliente: `tests/test_modelo_real.py` lo apunta a un servidor local y `tests/conftest.py` lo apunta a un puerto cerrado en toda la suite |
+
+- **Costo de la elección:** un tercero más en el camino. Si OpenRouter falla o rechaza la clave, la API responde 503 `modelo_no_disponible`; el simulado corre solo con `MODELO=simulado` (R-06, `test_falla_de_openrouter_da_503_sin_caer_al_simulado`).
+- **Qué sale hacia OpenRouter:** el prompt versionado y el texto de la pregunta; solo el interpretador (capa 2) llama al modelo. Las patentes y las cifras de la base quedan en la API.
 
 ### Por qué palabras clave y no embeddings
 
