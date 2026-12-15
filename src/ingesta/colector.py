@@ -26,7 +26,7 @@ INTERVALO_S = 60  # la fuente se actualiza cada minuto (RNF-06)
 TIMEOUT_S = 20
 REINTENTOS = 3
 ESPERA_BASE_S = 15  # 15, 30, 60 s
-RAIZ = Path(__file__).resolve().parent.parent
+RAIZ = Path(__file__).resolve().parents[2]  # src/<paquete>/<modulo>.py
 log = logging.getLogger("colector")
 
 

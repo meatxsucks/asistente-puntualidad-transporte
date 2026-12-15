@@ -8,3 +8,6 @@ data/*.db
 data/indice.json
 *.ipynb
 .ipynb_checkpoints/
+
+# Instalacion editable (pip install -e .)
+*.egg-info/

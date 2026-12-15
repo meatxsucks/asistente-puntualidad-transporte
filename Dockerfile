@@ -5,16 +5,15 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DB_PATH=/app/data/puntualidad.db \
     INDICE_PATH=/app/data/indice.json \
     FUENTE=muestra \
-    MODELO=simulado
+    MODELO=simulado \
+    PYTHONPATH=/app/src
 
 WORKDIR /app
 
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY ingesta/ ingesta/
-COPY analisis/ analisis/
-COPY servicio/ servicio/
+COPY src/ src/
 COPY corpus/ corpus/
 COPY prompts/ prompts/
 COPY data/muestra/ data/muestra/

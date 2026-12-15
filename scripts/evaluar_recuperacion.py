@@ -6,7 +6,7 @@ Formulas reutilizadas de Accenture_IA/src/RAG/evaluacion_rag.py (Gate 2: precisi
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from servicio import recuperacion  # noqa: E402
 
 # Preguntas redactadas como las haria un usuario (sin copiar los titulos) y sus secciones relevantes

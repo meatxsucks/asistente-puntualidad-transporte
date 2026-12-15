@@ -17,7 +17,7 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from ingesta import parsers  # noqa: E402
 from ingesta.reconstruir import RAIZ, rutas  # noqa: E402
 

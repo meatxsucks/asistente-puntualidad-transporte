@@ -3,3 +3,4 @@ pytest
 ipykernel
 nbclient
 httpx2
+-e .  # instala src/ como paquete: python -m ingesta.reconstruir desde la raiz

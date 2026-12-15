@@ -5,7 +5,7 @@ from pathlib import Path
 
 from servicio.errores import ErrorServicio
 
-RAIZ = Path(__file__).resolve().parent.parent
+RAIZ = Path(__file__).resolve().parents[2]  # src/<paquete>/<modulo>.py
 
 
 def ruta_db():

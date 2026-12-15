@@ -18,7 +18,7 @@ from servicio.observabilidad import evento
 URL = "https://openrouter.ai/api/v1/chat/completions"
 MODELO = "deepseek/deepseek-v4.1-flash"
 PRECIO_ENTRADA, PRECIO_SALIDA = 0.0342, 0.1368  # USD por millon de tokens (D-07)
-PROMPT = (Path(__file__).resolve().parent.parent / "prompts" / "interpretador.md").read_text(encoding="utf-8")
+PROMPT = (Path(__file__).resolve().parents[2] / "prompts" / "interpretador.md").read_text(encoding="utf-8")
 
 
 def huella(texto):

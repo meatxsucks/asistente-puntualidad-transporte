@@ -17,7 +17,7 @@ from pathlib import Path
 
 from ingesta import carga, indice, parsers
 
-RAIZ = Path(__file__).resolve().parent.parent
+RAIZ = Path(__file__).resolve().parents[2]  # src/<paquete>/<modulo>.py
 FIXTURES = RAIZ / "tests" / "fixtures"
 MUESTRA = RAIZ / "data" / "muestra"  # recorte real versionado (scripts/generar_muestra.py)
 

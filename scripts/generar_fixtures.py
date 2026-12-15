@@ -21,7 +21,7 @@ from pathlib import Path
 
 import openpyxl
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from ingesta.geo import latlon_a_utm  # noqa: E402
 from ingesta.parsers import SANTIAGO  # noqa: E402
 

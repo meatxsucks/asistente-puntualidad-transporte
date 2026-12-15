@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ingesta import indice
 
-RAIZ = Path(__file__).resolve().parent.parent
+RAIZ = Path(__file__).resolve().parents[2]  # src/<paquete>/<modulo>.py
 CORPUS = RAIZ / "corpus"
 
 

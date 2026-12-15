@@ -1,6 +1,6 @@
 """Verifica el formato de docs/ficha_diseno_funcional.md (adaptado del Bloque 34).
 
-Uso, desde la raiz del repo: python verificar_ficha.py
+Uso, desde la raiz del repo: python scripts/verificar_ficha.py
 """
 import os
 import re

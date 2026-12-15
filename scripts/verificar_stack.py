@@ -1,7 +1,10 @@
-"""Verifica el stack de Docker de punta a punta (STK-1..7, formato del Bloque 38). Uso: python verificar_stack.py"""
+"""Verifica el stack de Docker de punta a punta (STK-1..7, formato del Bloque 38). Uso: python scripts/verificar_stack.py"""
 import json
 import subprocess
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tests"))  # casos.py
 
 import httpx2
 
