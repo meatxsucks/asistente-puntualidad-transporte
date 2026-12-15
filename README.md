@@ -18,12 +18,10 @@ Proyecto final (Gate 3) de la Especialización en IA Generativa (Accenture/Skill
 | [`docs/gate3_ejecucion.md`](docs/gate3_ejecucion.md) | Guía de ejecución paso a paso y resultados medidos |
 | [`docs/matriz_pruebas.md`](docs/matriz_pruebas.md) | Criterios de aceptación, camino feliz, casos de borde y fallas corregidas |
 | [`docs/limitaciones_y_riesgos.md`](docs/limitaciones_y_riesgos.md) | Limitaciones y matriz de riesgos |
-| [`docs/defensa.md`](docs/defensa.md) | Preguntas probables y respuestas |
 | [`docs/decisiones.md`](docs/decisiones.md) | Decisiones de arquitectura (D-01 a D-10) |
 | [`docs/arquitectura.md`](docs/arquitectura.md) | Diagramas de contexto, contenedores, componentes, secuencia, datos y despliegue |
 | [`corpus/fuentes.md`](corpus/fuentes.md) | Diccionario de datos de las 6 fuentes |
 | [`corpus/metodo.md`](corpus/metodo.md) | Cálculo del indicador |
-| [`docs/guion_video.md`](docs/guion_video.md) | Guion del video |
 
 ## Cómo funciona
 
@@ -111,17 +109,36 @@ docker compose down
 - Monta `./data`: usa `data/puntualidad.db` si existe; si no, la construye al arrancar desde `data/muestra/`.
 - `MODELO=real` por omisión, con `OPENROUTER_API_KEY` del `.env`. Al contenedor entran `MODELO`, `FUENTE` y `OPENROUTER_API_KEY`.
 - Corre con un usuario sin privilegios (uid 10001), con healthcheck sobre `/salud`. La interfaz arranca cuando la API está sana.
+- Los puertos 8000 y 8080 deben estar libres: `docker ps` muestra qué contenedor los ocupa.
 - La interfaz muestra, por servicio y franja, la línea de tiempo de pasadas reales frente al programa, y un chat con el asistente.
 
 ## Pruebas y verificadores
 
 ```bash
-python -m pytest -q                       # 125 pruebas en ~1 s, con datos sintéticos y el modelo simulado
+python -m pytest -q                       # pruebas en ~1 s, con datos sintéticos y el modelo simulado
 python scripts/verificar_ficha.py         # formato de la ficha y de la revisión de alcance
-python scripts/evaluar_recuperacion.py    # precision@k y recall@k sobre 15 preguntas etiquetadas
+python scripts/evaluar_recuperacion.py    # precision@k y recall@k sobre 15 preguntas; falla si recall@3 < 0,9
+python scripts/buscar_secretos.py         # claves en git y patentes en hash en la muestra
+python scripts/verificar_readme.py        # este README contra el proyecto
+python scripts/probar_en_frio.py          # clon limpio: instala, prueba, arma la base y consulta
+python scripts/generar_api_md.py          # docs/api.md con ejemplos ejecutados; --comprobar falla si quedó viejo
+python scripts/verificar_transferencia.py # docs/transferencia.md: cada observación resuelta o declarada
 python scripts/generar_diagramas.py       # PNG de docs/arquitectura/ (Graphviz)
 bash scripts/demo.sh                      # demo paso a paso para el video
 ```
+
+Demo en vivo y Gate 3:
+
+```bash
+python scripts/ensayo_demo.py --respaldo  # 7 pasos cronometrados en :8100 y :8101; escribe docs/demo_respaldo.md
+python scripts/ensayo_demo.py --comprobar # falla si el respaldo quedó viejo
+python scripts/registrar_ejecucion.py     # con el stack arriba y el código en git: docs/registro_ejecucion.md
+python scripts/verificar_registro.py      # el registro corresponde al último commit del código
+python scripts/verificar_gate3.py --con-docker --escribir   # puntaje por criterio en docs/gate3.md
+```
+
+- Los verificadores imprimen `PASA` o `FALLA` por comprobación y terminan con `N de M comprobaciones cumplidas`.
+- `verificar_gate3.py` ejecuta los demás y los agrupa con la rúbrica de `scripts/rubrica_gate3.py`: código 0 aprueba, 1 no aprueba y 2 es provisional (falta Docker o el guion de la defensa, que vive fuera del repo en `DEFENSA_DIR`).
 
 ## Variables de entorno
 
@@ -136,6 +153,7 @@ Se copian de `.env.example` a `.env`; `.env` está en `.gitignore`.
 | `DTPM_DIR` | Carpeta con el catálogo, las frecuencias, las paradas y el Anexo 3 | — |
 | `RAW_DIR` | Carpeta de fotos para `reconstruir --fuente dtpm` | `data/raw` |
 | `VIGENCIA_MIN` | Minutos de vigencia de una lectura GPS (D-01) | `5` |
+| `DEFENSA_DIR` | Carpeta del guion de la defensa, fuera del repo (`verificar_gate3.py`) | `../Vault/Notas/gate3-defensa` |
 
 ## Estructura
 
@@ -146,7 +164,7 @@ src/
   servicio/       API FastAPI: main, errores, datos y las 5 capas de una consulta
   interfaz/       interfaz web (RF-08) y su Dockerfile
 tests/            pruebas, casos.py (30 casos de la API) y fixtures/ (datos sintéticos)
-scripts/          verificar_ficha, verificar_stack, evaluar_recuperacion, generar_*, demo.sh
+scripts/          verificadores (verificar_*, buscar_secretos, probar_en_frio), ensayo_demo, rúbrica, generar_*, demo.sh
 docs/             ficha, revisión de alcance, arquitectura, decisiones y documentos de entrega
 corpus/           fuentes y método que la recuperación cita (archivo#sección)
 prompts/          prompt versionado del interpretador
