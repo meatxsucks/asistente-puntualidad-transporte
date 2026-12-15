@@ -39,8 +39,8 @@ Puntaje = probabilidad × impacto, de 1 a 5 cada uno. Crítico: 15 o más. Alto:
 |---|---|---|---|---|---|---|
 | R-01 | Cambia el formato de la API o de los archivos del DTPM | 3 | 4 | 12 | Alto | Parsers con conteo de descartes por motivo; pruebas con datos sucios que imitan el formato real |
 | R-02 | Pasos perdidos sesgan el indicador | 3 | 4 | 12 | Alto | Conteo de pasos medidos frente a programados; línea de tiempo en la interfaz; mínimo de 3 intervalos |
-| R-03 | Inyección de prompt | 3 | 3 | 9 | Alto | Filtro de entrada (capa 1), salida del modelo validada con Pydantic, comprobación de cifras (capa 5) |
-| R-04 | Credenciales del DTPM rechazadas o IP no enrolada | 2 | 5 | 10 | Alto | El colector se detiene ante 401, 403, -101 y -103; credenciales en `.env` |
+| R-03 | Credenciales del DTPM rechazadas o IP no enrolada | 2 | 5 | 10 | Alto | El colector se detiene ante 401, 403, -101 y -103; credenciales en `.env` |
+| R-04 | Inyección de prompt | 3 | 3 | 9 | Alto | Filtro de entrada (capa 1), salida del modelo validada con Pydantic, comprobación de cifras (capa 5) |
 | R-05 | Respuesta con una cifra inventada | 2 | 4 | 8 | Medio | Toda cifra de la respuesta debe estar en los datos de las herramientas |
 | R-06 | OpenRouter no disponible o con costo inesperado | 2 | 3 | 6 | Medio | 503 `modelo_no_disponible`; tokens y costo por consulta en los logs |
 | R-07 | La recolección llena el disco | 2 | 3 | 6 | Medio | `RAW_DIR` fuera de OneDrive; 10 GB por día medidos |
