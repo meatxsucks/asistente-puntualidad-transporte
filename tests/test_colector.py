@@ -67,3 +67,25 @@ def test_guarda_fotos_sin_patentes_en_claro(tmp_path):
     assert "TEST" not in texto and not list(tmp_path.glob("*.tmp"))
     foto = json.loads((tmp_path / "posiciones_20261211100000.json").read_text())
     assert foto["posiciones"][1] == " ;  ;" + ";" * 10  # patente vacia queda vacia
+
+
+def test_tres_fotos_con_al_menos_60_s_entre_consultas_a_la_misma_ruta(tmp_path):  # CA-07, CA-14
+    t = [0.0]
+    horas = {"posiciones": [], "alertas": []}
+
+    def pedir(ruta, u, c):
+        horas[ruta].append(t[0])
+        t[0] += 2  # la API tarda 2 s en responder
+        n = len(horas[ruta])
+        if ruta == "posiciones":
+            return {"fecha_consulta": f"2026121110{n:02d}00", "posiciones": ["03-12-2026 10:00:00;TEST01;" + ";" * 10]}
+        return {"estado": 1, "registros": [{"origen": "PST", "id": n, "patente": "TEST02"}]}
+
+    def dormir(s):
+        t[0] += s
+
+    conteo = colector.recolectar(3, "u", "c", tmp_path, pedir=pedir, dormir=dormir, reloj=lambda: t[0])
+    assert conteo["posiciones"] == 3 and len(list(tmp_path.glob("posiciones_*.json"))) == 3
+    for ruta, h in horas.items():
+        assert all(b - a >= 60 for a, b in zip(h, h[1:])), (ruta, h)
+    assert "TEST" not in "".join(p.read_text() for p in tmp_path.glob("*.json"))
