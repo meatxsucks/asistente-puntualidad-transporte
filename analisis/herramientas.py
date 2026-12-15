@@ -72,22 +72,69 @@ def recortar_a_datos(con, desde, hasta):
     return (nuevo_desde, nuevo_hasta) if nuevo_desde < nuevo_hasta else (desde, hasta)
 
 
-def consultar_cumplimiento(con, codigo, franja=None, dia=None):
-    servicio = resolver_servicio(con, codigo)
-    if servicio is None:
-        return dict(NO_ENCONTRADO)
+def _rango(con, franja, dia):
     dia = dia or dia_de_datos(con)
     if franja:
         desde, hasta = rango_franja(franja, dia)
     else:
         desde, hasta = datetime.combine(dia, time()), datetime.combine(dia, time(23, 59, 59))
-    desde, hasta = recortar_a_datos(con, desde, hasta)
+    return (dia, *recortar_a_datos(con, desde, hasta))
+
+
+def consultar_cumplimiento(con, codigo, franja=None, dia=None):
+    servicio = resolver_servicio(con, codigo)
+    if servicio is None:
+        return dict(NO_ENCONTRADO)
+    dia, desde, hasta = _rango(con, franja, dia)
     return {
         "servicio": servicio[1], "codigo_ts": servicio[0], "dia": dia.isoformat(), "franja": franja,
         "desde": desde.isoformat(timespec="minutes"), "hasta": hasta.isoformat(timespec="minutes"),
         "sentidos": {s: iv.medir(con, servicio[0], s, desde, hasta) for s in ("I", "R")},
         "fuentes": FUENTES_CUMPLIMIENTO,
     }
+
+
+def linea_de_tiempo(con, codigo, franja=None, dia=None):
+    """Para la interfaz: por sentido, el cumplimiento, las horas de paso por el punto de control y cada intervalo
+    con su programado. Sin identificadores de bus."""
+    servicio = resolver_servicio(con, codigo)
+    if servicio is None:
+        return dict(NO_ENCONTRADO)
+    dia, desde, hasta = _rango(con, franja, dia)
+    sentidos = {}
+    for s in ("I", "R"):
+        d = iv.detalle(con, servicio[0], s, desde, hasta)
+        if d is None:
+            sentidos[s] = {"estado": "sin_punto_control", "pasos": [], "tramos": []}
+            continue
+        pasos, tramos = d
+        sentidos[s] = {**iv.cumplimiento([(m, p) for _, m, p in tramos if p]),
+                       "pasos": [t.isoformat(timespec="seconds") for t, _ in pasos],
+                       "tramos": [{"hasta": t.isoformat(timespec="seconds"), "minutos": m, "programado_min": p}
+                                  for t, m, p in tramos]}
+    return {"servicio": servicio[1], "dia": dia.isoformat(), "franja": franja,
+            "desde": desde.isoformat(timespec="minutes"), "hasta": hasta.isoformat(timespec="minutes"),
+            "sentidos": sentidos, "fuentes": FUENTES_CUMPLIMIENTO}
+
+
+def catalogo_interfaz(con):
+    """Dia de los datos, sus franjas (marcando las que tienen lecturas) y los servicios con mas buses ese dia."""
+    dia = dia_de_datos(con)
+    tipo = iv.tipo_dia(datetime.combine(dia, time()))
+    primera, ultima = con.execute("SELECT MIN(fecha_gps), MAX(fecha_gps) FROM lecturas WHERE fecha_gps >= ?",
+                                  (dia.isoformat(),)).fetchone()
+    franjas = []
+    for nombre, _ in FRANJAS[tipo]:
+        desde, hasta = rango_franja(nombre, dia)
+        solape = (min(hasta, datetime.fromisoformat(ultima)) - max(desde, datetime.fromisoformat(primera))
+                  if primera else timedelta(0))
+        franjas.append({"nombre": nombre, "desde": desde.strftime("%H:%M"), "hasta": hasta.strftime("%H:%M"),
+                        "minutos_datos": max(0, round(solape.total_seconds() / 60))})
+    servicios = con.execute(
+        "SELECT s.codigo_usuario FROM lecturas l JOIN servicios s ON s.codigo_ts = l.codigo_ts "
+        "WHERE l.fecha_gps >= ? GROUP BY s.codigo_usuario ORDER BY COUNT(DISTINCT l.bus) DESC LIMIT 150",
+        (dia.isoformat(),)).fetchall()
+    return {"dia": dia.isoformat(), "tipo_dia": tipo, "franjas": franjas, "servicios": [c for c, in servicios]}
 
 
 def listar_alertas(con, codigo):

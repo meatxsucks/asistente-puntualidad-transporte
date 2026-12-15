@@ -147,7 +147,7 @@ analisis/           pasos por punto de control, intervalos, cumplimiento y herra
 servicio/           API FastAPI: main, errores, datos y las 5 capas de una consulta
 corpus/             notas que la recuperación cita (archivo#sección)
 scripts/            generar_fixtures.py, generar_muestra.py, generar_diagramas.py
-interfaz/           interfaz web mínima (RF-08), su Dockerfile
+interfaz/           interfaz web (RF-08): línea de tiempo de pasadas reales frente al programa por servicio y franja, y chat
 Dockerfile, compose.yaml   imagen de la API y stack API + interfaz
 verificar_stack.py  verificador del stack Docker (STK-1..7)
 casos.py            casos de la API: 10 válidos, 10 inyecciones y 10 inválidos

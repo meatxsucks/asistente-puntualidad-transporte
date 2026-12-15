@@ -56,3 +56,20 @@ def test_sin_base_responde_503(tmp_path, monkeypatch):
     r = c.get("/servicios/506/alertas")
     assert r.status_code == 503 and r.json()["codigo"] == "fuente_no_disponible"
     assert c.get("/salud").json()["base"] == "sin construir"
+
+
+def test_servicios_para_interfaz(cliente):
+    cuerpo = cliente.get("/servicios").json()
+    assert cuerpo["dia"] == "2026-12-03" and "506" in cuerpo["servicios"]
+    pma = next(f for f in cuerpo["franjas"] if f["nombre"] == "PMA")
+    assert pma["minutos_datos"] > 0 and pma["desde"] == "06:30"
+    assert next(f for f in cuerpo["franjas"] if f["nombre"] == "PTA1")["minutos_datos"] == 0
+
+
+def test_linea_de_tiempo(cliente):
+    cuerpo = cliente.get("/servicios/506/linea", params={"franja": "PMA"}).json()
+    ida = cuerpo["sentidos"]["I"]
+    assert ida["porcentaje"] == 66.7  # el mismo indicador que /cumplimiento
+    assert len(ida["pasos"]) == len(ida["tramos"]) + 1 and ida["tramos"][0]["programado_min"]
+    assert "bus" not in str(ida)  # sin identificadores de bus
+    assert cliente.get("/servicios/XYZ999/linea").status_code == 404

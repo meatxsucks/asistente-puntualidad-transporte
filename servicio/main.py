@@ -73,6 +73,23 @@ def cumplimiento(codigo: Codigo, franja: Annotated[str | None, Query(max_length=
             raise ErrorServicio(422, "entrada_invalida", "Franja desconocida para el dia de los datos.") from None
 
 
+@app.get("/servicios", tags=["servicios"])
+def servicios():
+    """Para la interfaz: dia de los datos, franjas con datos y servicios con mas buses."""
+    with datos.conectar() as con:
+        return h.catalogo_interfaz(con)
+
+
+@app.get("/servicios/{codigo}/linea", tags=["servicios"])
+def linea(codigo: Codigo, franja: Annotated[str | None, Query(max_length=20, examples=["PTA1"])] = None):
+    """Para la interfaz: horas de paso por el punto de control e intervalos contra el programado."""
+    with datos.conectar() as con:
+        try:
+            return _o_404(h.linea_de_tiempo(con, codigo, franja))
+        except ValueError:
+            raise ErrorServicio(422, "entrada_invalida", "Franja desconocida para el dia de los datos.") from None
+
+
 @app.get("/servicios/{codigo}/alertas", tags=["servicios"])
 def alertas(codigo: Codigo):
     with datos.conectar() as con:

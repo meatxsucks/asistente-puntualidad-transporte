@@ -72,18 +72,22 @@ def programado(con, codigo_ts, sentido, paso):
     return round(30 / fila[0], 2) if fila else None
 
 
-def medir(con, codigo_ts, sentido, desde, hasta):
-    """Cumplimiento de un servicio-sentido entre dos instantes (datetime, hora de Santiago)."""
+def detalle(con, codigo_ts, sentido, desde, hasta):
+    """(pasos [(instante, bus)], tramos [(instante, minutos, programado o None)]), o None sin punto de control."""
     punto = punto_control(con, codigo_ts, sentido)
     if punto is None:
-        return {"estado": "sin_punto_control"}
+        return None
     lecturas = con.execute(
         "SELECT bus, fecha_gps, x, y, velocidad FROM lecturas "
         "WHERE codigo_ts = ? AND sentido = ? AND fecha_gps BETWEEN ? AND ?",
         (codigo_ts, sentido, desde.isoformat(), hasta.isoformat())).fetchall()
-    pares = []
-    for instante, minutos in intervalos(pasos(lecturas, punto)):
-        p = programado(con, codigo_ts, sentido, instante)
-        if p:
-            pares.append((minutos, p))
-    return cumplimiento(pares)
+    p = pasos(lecturas, punto)
+    return p, [(t, m, programado(con, codigo_ts, sentido, t)) for t, m in intervalos(p)]
+
+
+def medir(con, codigo_ts, sentido, desde, hasta):
+    """Cumplimiento de un servicio-sentido entre dos instantes (datetime, hora de Santiago)."""
+    d = detalle(con, codigo_ts, sentido, desde, hasta)
+    if d is None:
+        return {"estado": "sin_punto_control"}
+    return cumplimiento([(m, p) for _, m, p in d[1] if p])
