@@ -1,6 +1,7 @@
 """precision@k y recall@k de la recuperacion por palabras clave (D-06), sobre un conjunto etiquetado.
 
 Uso, desde la raiz: python scripts/evaluar_recuperacion.py
+Termina con 1 si recall@3 baja de UMBRAL_RECALL_3.
 Formulas reutilizadas de Accenture_IA/src/RAG/evaluacion_rag.py (Gate 2: precision@3 0,333, recall@3 0,95).
 """
 import sys
@@ -8,6 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from servicio import recuperacion  # noqa: E402
+
+UMBRAL_RECALL_3 = 0.9  # medido 0,933 con el indice de 11 secciones
 
 # Preguntas redactadas como las haria un usuario (sin copiar los titulos) y sus secciones relevantes
 CONJUNTO = [
@@ -49,9 +52,15 @@ def evaluar(k):
 
 
 if __name__ == "__main__":
+    recall_3 = 0.0
     for k in (1, 3):
         filas, p, r = evaluar(k)
         print(f"k={k}: precision@{k} {p}  recall@{k} {r}  ({len(filas)} preguntas)")
         for pregunta, pk, rk in filas:
             if rk < 1:
                 print(f"   recall {rk:.2f}: {pregunta}")
+        recall_3 = r
+    ok = recall_3 >= UMBRAL_RECALL_3
+    print(f"\n{'PASA ' if ok else 'FALLA'} REC-1 recall@3 -> {recall_3} y el umbral es {UMBRAL_RECALL_3}")
+    print(f"{int(ok)} de 1 comprobaciones cumplidas")
+    sys.exit(0 if ok else 1)
