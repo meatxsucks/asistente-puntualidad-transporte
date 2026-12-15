@@ -1,7 +1,7 @@
 """Regenera desde cero data/puntualidad.db y data/indice.json (D-10). Idempotente.
 
     python -m ingesta.reconstruir                 # FUENTE del entorno, por omision fixtures
-    python -m ingesta.reconstruir --fuente dtpm   # DTPM_DIR + data/raw/
+    python -m ingesta.reconstruir --fuente dtpm   # DTPM_DIR + data/raw/ (o RAW_DIR)
 
 Solo imprime conteos y la huella del indice, nunca contenido de las filas.
 """
@@ -55,7 +55,7 @@ def rutas(fuente):
         "frecuencias": ultimo("*Consolidado-Parametros*.xlsx"),
         "paradas": ultimo("*consolidado_Registro-Paradas*.xlsx"),
         "programa": sorted(f for f in Path(base).glob("PO vigente/**/*Anexo 3*.xlsx") if not f.name.startswith("~$")),
-        "raw": RAIZ / "data" / "raw",
+        "raw": Path(os.environ.get("RAW_DIR") or RAIZ / "data" / "raw").expanduser(),  # RAW_DIR: fotos fuera de OneDrive
     }
 
 

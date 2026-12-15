@@ -136,6 +136,7 @@ Se copian de `.env.example` a `.env`, que nunca se commitea.
 | `DTPM_DIR` | Carpeta con el catálogo y el programa de operación | — |
 | `OPENROUTER_API_KEY` | Modelo real (DeepSeek vía OpenRouter) | — |
 | `GEMINI_API_KEY` | Reutilizada del proyecto anterior | — |
+| `RAW_DIR` | Carpeta de fotos para `reconstruir --fuente dtpm`; sirve para dejar un día completo (unos 10 GB) fuera de OneDrive | `data/raw` |
 | `VIGENCIA_MIN` | Minutos de vigencia de una lectura GPS (D-01) | `5` |
 
 ## Estructura
