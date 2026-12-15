@@ -16,7 +16,7 @@ def test_detecta_un_valor_de_secreto_asignado():
 
 
 def test_plantillas_vacias_y_referencias_no_son_secretos():
-    texto = "DTSM_USER=\nOPENROUTER_API_KEY=${OPENROUTER_API_KEY}\nos.environ.get('DTSM_PASSWORD')"
+    texto = "DTSM_USER" + "=\nOPENROUTER_API_KEY" + "=${OPENROUTER_API_KEY}\nos.environ.get('DTSM_PASSWORD')"
     assert b.en_texto(texto) == []
 
 
