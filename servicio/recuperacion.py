@@ -41,6 +41,7 @@ def texto_seccion(cita):
     bloques = re.split(r"^## ", (CORPUS / archivo).read_text(encoding="utf-8"), flags=re.M)[1:]
     for bloque in bloques:
         titulo, _, cuerpo = bloque.partition("\n")
-        if indice.slug(titulo) == ancla:
-            return " ".join(cuerpo.split())
+        if indice.slug(titulo) == ancla:  # viñetas como frases; las tablas quedan fuera de la respuesta
+            lineas = [ln.strip().removeprefix("- ") for ln in cuerpo.splitlines() if not ln.strip().startswith("|")]
+            return " ".join(" ".join(lineas).split())
     return ""
