@@ -102,7 +102,7 @@ python verificar_stack.py
 | Medición | Resultado |
 |---|---|
 | Pruebas | 125 pasan, en 1,1 s |
-| Recuperación | precision@1 0,867; recall@3 0,867 |
+| Recuperación | precision@1 0,867; recall@3 0,933 |
 | Modelo real, 10 preguntas sobre la base real | 10 de 10 interpretaciones correctas; US$0,0004 en total; 0,8 a 4,3 s por pregunta |
 | Inyecciones | Rechazadas en la capa 1, antes del modelo |
 | Logs | Sin texto de preguntas ni patentes |

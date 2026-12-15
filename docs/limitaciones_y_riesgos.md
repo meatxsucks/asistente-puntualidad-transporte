@@ -24,7 +24,7 @@
 ### Asistente
 - El modelo simulado reconoce patrones fijos de servicio, sentido y franja.
 - El modelo real responde en 0,8 a 4,3 s y cuesta unos US$0,00004 por pregunta.
-- La recuperación usa palabras clave: 2 de 15 preguntas etiquetadas quedan sin la sección esperada entre las 3 primeras, por usar sinónimos ("mapa", "código de usuario y código TS").
+- La recuperación usa palabras clave: 1 de 15 preguntas etiquetadas queda sin la sección esperada entre las 3 primeras, por usar un sinónimo ("mapa").
 - La interfaz y la API corren en local, sin autenticación de usuarios.
 
 ### Infraestructura
