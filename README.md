@@ -98,6 +98,37 @@ curl -s -X POST localhost:8000/consultas -H 'Content-Type: application/json' \
 - **Modelo:** con `MODELO=real`, DeepSeek (`deepseek/deepseek-v4.1-flash`) vía OpenRouter. Con `MODELO=simulado`, un interpretador determinista y local. El prompt está en `prompts/interpretador.md` y se versiona por su huella `sha256[:12]`.
 - **Logs:** una línea JSON por capa con el mismo `trace_id`, también en la cabecera `X-Trace-Id`. Campos: latencia, largos, conteos, códigos de servicio, tokens y costo en USD. Las preguntas y las patentes quedan fuera del log.
 
+### Por qué DeepSeek
+
+El modelo se eligió en el Gate 1 del programa: la misma pregunta enviada a tres candidatos, una ejecución por modelo. Precios de OpenRouter y de MiniMax consultados el 2026-10-21.
+
+| Criterio | Gemini 3.6 Flash | DeepSeek 4.1 Flash | MiniMax 3.1 Flash |
+|---|---|---|---|
+| Precio (USD por millón de tokens, entrada / salida) | 0,75 / 3,75 | 0,0342 / 0,1368 | 0,15 / 0,60 |
+| Costo de la llamada medida | US$0,003786 | US$0,000251 | US$0,000389 |
+| Latencia medida | 7,21 s | 18,26 s | 12,26 s |
+| Contexto | 1.048.576 tokens | 1.048.576 tokens | 1.000.000 tokens |
+
+- **Criterio que decide: el costo.** DeepSeek costó unas 15 veces menos que Gemini y 1,5 veces menos que MiniMax por llamada.
+- **Costo de la elección: la latencia.** Fue el más lento de los tres en esa prueba.
+- **Rol en este proyecto:** el modelo solo interpreta la pregunta (servicio, sentido, franja y métrica) y entrega un JSON que valida Pydantic; las cifras salen de la base. Sobre la base real: 10 de 10 interpretaciones correctas, US$0,0004 por las 10 preguntas y de 0,8 a 4,3 s por pregunta (`docs/gate3_ejecucion.md`).
+- **Alternativa:** MiniMax, si la latencia llega a pesar más que el costo.
+
+### Por qué palabras clave y no embeddings
+
+La recuperación usa un índice invertido de palabras clave (`data/indice.json`), sin embeddings ni vector store (D-06).
+
+| Criterio | Palabras clave (elegida) | Embeddings con vector store |
+|---|---|---|
+| Recall@3 | 0,933 en 15 preguntas etiquetadas de este corpus | 0,95 en la práctica RAG del programa, con otro corpus |
+| Tiempo por pregunta | Búsqueda local, sin red | 1,0 a 1,1 s de embedding y búsqueda (práctica RAG, `gemini-embedding-001` y Chroma) |
+| Claves y servicios | Ninguno: se reconstruye sin red (D-10) | `GEMINI_API_KEY` y Chroma |
+| Sinónimos | Sin reconocer: "mapa" no recupera la sección de posiciones (LIM-14) | Acercan palabras por significado; sin medición en este corpus |
+
+- El corpus son 11 secciones propias con vocabulario fijo.
+- Las cifras salen de la base SQLite; la recuperación solo aporta la definición y la cita `archivo#seccion`.
+- `scripts/evaluar_recuperacion.py` falla si recall@3 baja de 0,9: ese es el aviso para pasar a embeddings.
+
 ## Docker (API + interfaz)
 
 ```bash

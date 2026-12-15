@@ -101,10 +101,13 @@ Cada decisión lleva su contexto, al menos dos alternativas, la decisión, sus c
 - **Decisión:** la alternativa 2.
 - **Consecuencias y costo:**
   - Se reconstruye sin red ni claves (D-10) y cada fuente se cita como `archivo#seccion`.
-  - No reconoce sinónimos (LIM). En el Gate 2, la recuperación logró precision@3 0,333 y recall@3 0,95.
+  - No reconoce sinónimos (LIM-14). En el Gate 2, la recuperación logró precision@3 0,333 y recall@3 0,95.
   - Medición propia (14-12, `scripts/evaluar_recuperacion.py`, 15 preguntas etiquetadas): precision@1 0,867, recall@1 0,8, precision@3 0,533 y recall@3 0,867. Fallan las preguntas con sinónimos ("mapa" por posiciones, "código TS" por catálogo). Una prueba de regresión exige que precision@1 y recall@3 no bajen de 0,85.
   - Tras pasar el corpus a viñetas y tablas y sumar el Anexo 3 (15-12): precision@1 0,867, recall@1 0,8, precision@3 0,511 y recall@3 0,933.
   - Para no responder fuera del dominio, una sección necesita al menos 2 palabras en común con la pregunta, y una palabra del título cuenta doble. Así, "¿Qué tiempo hace hoy?" no recupera nada y "¿Qué alertas existen?" sí.
+  - Costo medido de la alternativa 1 en la práctica RAG del programa (`gemini-embedding-001` y Chroma, 5 preguntas registradas): 1,0 a 1,1 s de embedding y búsqueda por pregunta, una segunda clave (`GEMINI_API_KEY`) y un índice que se rehace al cambiar de modelo.
+  - El índice tiene 11 secciones y las cifras de cada respuesta salen de la base SQLite, no del corpus: la recuperación solo aporta la definición y la cita.
+  - Se reconsidera si recall@3 baja de 0,9 (`scripts/evaluar_recuperacion.py` falla en REC-1) o si el corpus pasa a texto libre de terceros.
   - RF-09 queda fuera de alcance.
 - **Diagrama:** 03 Componentes.
 
