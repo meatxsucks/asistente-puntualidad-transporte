@@ -6,7 +6,7 @@ Toma las posiciones GPS del DTPM, mide el intervalo entre buses cuando pasan por
 
 Proyecto final (Gate 3) de la Especialización en IA Generativa (Accenture/Skillnest), perfil Data / DevOps junior. Período: del 2 al 18 de diciembre de 2026 (39 h).
 
-> **Estado:** Fases 0 a 5 listas: diseño, ingesta, colector probado contra la API real, indicador de cumplimiento, API con sus 5 capas, logs JSON por capa, modelo real opcional y medición de la recuperación. Docker y la defensa vienen en las fases 6 y 7 (ver `docs/ficha_diseno_funcional.md`).
+> **Estado:** Fases 0 a 6 listas: diseño, ingesta, colector probado contra la API real, indicador de cumplimiento, API con sus 5 capas, logs JSON por capa, modelo real, medición de la recuperación, y Docker con interfaz web. La defensa viene en la fase 7 (ver `docs/ficha_diseno_funcional.md`).
 
 ## Cómo funciona
 
@@ -103,6 +103,18 @@ Con `MODELO=real` y `OPENROUTER_API_KEY` usa DeepSeek (`deepseek/deepseek-v4.1-f
 
 Nunca lleva el texto de la pregunta ni patentes.
 
+## Docker (API + interfaz)
+
+```bash
+docker compose up -d --build --wait   # API en :8000, interfaz web en :8080
+python verificar_stack.py             # STK-1..7: arranca, salud, interfaz→API, 23 casos y baja limpia
+docker compose down
+```
+
+- Monta `./data`: si existe `data/puntualidad.db` (la base real que arma `reconstruir --fuente dtpm`), la usa tal cual. Si no existe, la construye al arrancar desde `data/muestra/`, la hora real versionada. Así funciona también para quien clona el repo sin credenciales.
+- `MODELO=real` por omisión: lee `OPENROUTER_API_KEY` del `.env`. Las credenciales del DTPM no entran al contenedor.
+- Corre con un usuario sin privilegios (uid 10001) y tiene healthcheck sobre `/salud`. La interfaz espera a que la API esté sana.
+
 ## Pruebas y verificadores
 
 ```bash
@@ -118,8 +130,8 @@ Se copian de `.env.example` a `.env`, que nunca se commitea.
 
 | Variable | Para qué | Por omisión |
 |---|---|---|
-| `FUENTE` | `fixtures` (sin red) o `dtpm` | `fixtures` |
-| `MODELO` | `simulado` o `real` | `simulado` |
+| `FUENTE` | `dtpm`, `muestra` o `fixtures` (solo pruebas) | `dtpm` en `.env.example` |
+| `MODELO` | `real` (app, Docker y demo) o `simulado` (pruebas) | `real` en `.env.example` y compose; el código y `pytest` usan `simulado` |
 | `DTSM_USER`, `DTSM_PASSWORD` | Credenciales de la API del DTPM (autenticación HTTP, en la cabecera `Authorization`) | — |
 | `DTPM_DIR` | Carpeta con el catálogo y el programa de operación | — |
 | `OPENROUTER_API_KEY` | Modelo real (DeepSeek vía OpenRouter) | — |
@@ -134,6 +146,9 @@ analisis/           pasos por punto de control, intervalos, cumplimiento y herra
 servicio/           API FastAPI: main, errores, datos y las 5 capas de una consulta
 corpus/             notas que la recuperación cita (archivo#sección)
 scripts/            generar_fixtures.py, generar_muestra.py, generar_diagramas.py
+interfaz/           interfaz web mínima (RF-08), su Dockerfile
+Dockerfile, compose.yaml   imagen de la API y stack API + interfaz
+verificar_stack.py  verificador del stack Docker (STK-1..7)
 casos.py            casos de la API: 10 válidos, 10 inyecciones y 10 inválidos
 tests/              pruebas; tests/fixtures/ son los datos sintéticos
 docs/               ficha, revisión de alcance, arquitectura (diagramas .dot y .png) y decisiones

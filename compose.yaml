@@ -1,0 +1,26 @@
+name: asistente-puntualidad
+
+services:
+  api:
+    build: .
+    image: asistente-puntualidad/api:0.6
+    environment:
+      # Solo lo que la API necesita: las credenciales del DTPM no entran al contenedor
+      MODELO: ${MODELO:-real}
+      FUENTE: ${FUENTE_DOCKER:-muestra}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+    volumes:
+      - ./data:/app/data  # la base real (data/puntualidad.db) si existe; si no, se construye desde data/muestra
+    ports:
+      - "8000:8000"
+
+  interfaz:
+    build: ./interfaz
+    image: asistente-puntualidad/interfaz:0.6
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "8080:8000"
+    depends_on:
+      api:
+        condition: service_healthy
